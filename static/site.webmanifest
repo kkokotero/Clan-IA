@@ -1,7 +1,7 @@
 {
   "name": "Clan IA",
   "short_name": "Clan IA",
-  "start_url": "/chat/",
+  "start_url": "../chat/",
   "description": "Asistente educativo para todos los clanes en Riwi.",
   "icons": [
     { "src": "favicons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

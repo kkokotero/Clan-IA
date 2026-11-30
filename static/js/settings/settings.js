@@ -2,9 +2,12 @@ import { PROVIDERS } from '../ai/providers.js';
 import { syncSelectUI } from './ui.js';
 import { current } from '../chat/model.js';
 import { $, escapeHTML } from '../core/dom.js';
+import { isRoute, route } from '../core/routes.js';
 import { openModal } from '../core/modals.js';
 import { getSettings } from '../core/settings-store.js';
 import { S, busy, conversations, currentId, editingId, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
+
+const chatHref = (id) => route(`chat/?chat=${encodeURIComponent(id)}`);
 export const providerSel = $("#aiProvider");
 export const keyInput = $("#aiKey");
 export const modelSelect = $("#aiModel");
@@ -55,8 +58,8 @@ export function readModel() {
    un modal ni depender de pestañas ocultas. */
 export function activateSettingsTab(name) {
   if (name === "moodle") name = "ia";
-  const target = `/settings/${name}/`;
-  if (window.location.pathname !== target) window.location.assign(target);
+  const ruta = `settings/${name}/`;
+  if (!isRoute(ruta)) window.location.assign(route(ruta));
 }
 
 /* Lista de conversaciones con búsqueda y acciones por chat. */
@@ -79,7 +82,7 @@ export function renderHistoryList() {
           ).length;
           const active = c.id === S.currentId;
           return `<div class="history-card${active ? " active" : ""}" data-id="${escapeHTML(c.id)}">
-            <a class="history-card-main" href="/chat/?chat=${encodeURIComponent(c.id)}">
+            <a class="history-card-main" href="${chatHref(c.id)}">
               <b>${escapeHTML(c.title || "Sin título")}</b>
               <small>${n} mensaje${n === 1 ? "" : "s"}${branches ? ` · ${branches} rama${branches === 1 ? "" : "s"}` : ""}</small>
             </a>

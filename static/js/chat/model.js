@@ -1,4 +1,5 @@
 import { $, escapeHTML, icon, uid } from '../core/dom.js';
+import { route } from '../core/routes.js';
 import { S, STORAGE_KEY, busy, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
 export const current = () => S.conversations.find((c) => c.id === S.currentId);
 
@@ -54,9 +55,9 @@ export const WELCOMES = [
 ];
 export const MOODLE_QUICK_ACTIONS = [
   { q: "Abrir mi Moodle", icon: "school", href: "moodle" },
-  { q: "Configurar IA", icon: "key", href: "/settings/ai/" },
-  { q: "Mis chats e historial", icon: "chat", href: "/settings/chats/" },
-  { q: "Hablar con el TL", icon: "groups", href: "/settings/tl/" },
+  { q: "Configurar IA", icon: "key", href: route("settings/ai/") },
+  { q: "Mis chats e historial", icon: "chat", href: route("settings/chats/") },
+  { q: "Hablar con el TL", icon: "groups", href: route("settings/tl/") },
   { q: "¿Qué eventos tengo en el calendario?", icon: "calendar_month" },
   { q: "¿Qué tareas tengo pendientes?", icon: "assignment" },
 ];

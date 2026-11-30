@@ -26,9 +26,9 @@ g = Grid("2", [Card([CardHeader("Columna uno", "Texto", "school")]), Card([CardH
   ['Código con copiar/descargar', `root = Card([code])
 code = CodeBlock("javascript", "const saludo = \"Hola Clan IA\";\nconsole.log(saludo);")`],
   ['Imagen, vídeo y botón-enlace', `root = Card([img, vid, lb])
-img = Image("/static/favicons/favicon.svg", "Isotipo de Clan IA", "Imagen local de ejemplo")
+img = Image("./static/favicons/favicon.svg", "Isotipo de Clan IA", "Imagen local de ejemplo")
 vid = Video("https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4", "Vídeo de ejemplo")
-lb = LinkButton("Abrir chat", "/chat/", "primary", "arrow_forward")`],
+lb = LinkButton("Abrir chat", "./chat/", "primary", "arrow_forward")`],
   ['Tarjeta, encabezado y texto con iconos', `root = Card([h, t, t2])
 h = CardHeader("Encabezado con icono", "Subtítulo", "school")
 t = TextContent("Texto con icono", "default", "info")
@@ -68,7 +68,7 @@ link = Link("Abrir Moodle", "https://moodle.riwi.io/my/")
 fu = FollowUpBlock([FollowUpItem("¿Qué tareas tengo?", "assignment"), FollowUpItem("¿Qué eventos hay?", "calendar_month")])`],
   ['Texto enriquecido y enlace interno', `root = Card([md, tl])
 md = MarkDownRenderer("Texto con **negrita** y enlace [Moodle](https://moodle.riwi.io)", "large", "description")
-tl = TextLink("Configurar IA", "/settings/ai/")`],
+tl = TextLink("Configurar IA", "./settings/ai/")`],
 ];
 
 const root = $('#galeria');

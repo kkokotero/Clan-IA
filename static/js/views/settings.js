@@ -4,6 +4,7 @@ import { current, load, save } from '../chat/model.js';
 import { $, app, closeMenu, escapeHTML, menuQuery, menuToggle, setMenu } from '../core/dom.js';
 import { askConfirmation, initModals } from '../core/modals.js';
 import { clearSettings, getSettings, saveSettings } from '../core/settings-store.js';
+import { route } from '../core/routes.js';
 import { moodleIdsParam, moodleRequest, moodleToolAllowed } from '../moodle/client.js';
 import { S, getMoodle, saveMoodle } from '../core/state.js';
 import { ensureMoodleSession, moodleLogout, updateMoodleUI } from '../moodle/session.js';
@@ -260,16 +261,16 @@ export function initSettings() {
   on('#mobileMenuBtn', 'click', toggle);
   on('#scrim', 'click', () => closeMenu());
   menuQuery?.addEventListener('change', (e) => setMenu(!e.matches));
-  on('#newChat', 'click', () => window.location.assign('/chat/'));
-  on('#mobileNewChat', 'click', () => window.location.assign('/chat/'));
+  on('#newChat', 'click', () => window.location.assign(route('chat/')));
+  on('#mobileNewChat', 'click', () => window.location.assign(route('chat/')));
   on('#profileBtn', 'click', () => closeMenu());
-  on('#mobileProfileBtn', 'click', () => window.location.assign('/settings/ai/'));
+  on('#mobileProfileBtn', 'click', () => window.location.assign(route('settings/ai/')));
   on('#tlBtnSide', 'click', () => closeMenu());
   on('#moodleBtnSide', 'click', (e) => {
     closeMenu();
     if (!getMoodle().token) {
       e.preventDefault();
-      window.location.assign('/');
+      window.location.assign(route());
     }
   });
   on('#logoutBtnSide', 'click', (e) => {
@@ -412,11 +413,11 @@ export function initSettings() {
     if (!conv) return;
     if (!action) {
       if (e.target.closest('a')) return;
-      window.location.assign(`/chat/?chat=${encodeURIComponent(conv.id)}`);
+      window.location.assign(route(`chat/?chat=${encodeURIComponent(conv.id)}`));
       return;
     }
     if (action === 'open') {
-      window.location.assign(`/chat/?chat=${encodeURIComponent(conv.id)}`);
+      window.location.assign(route(`chat/?chat=${encodeURIComponent(conv.id)}`));
     } else if (action === 'rename') {
       renamingId = conv.id;
       const input = $('#renameInput');

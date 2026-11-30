@@ -2,6 +2,7 @@ import { renderChat } from '../chat/flow.js';
 import { $, app, chat, composerWrap, escapeHTML, landing, main } from '../core/dom.js';
 import { compactMoodleValue, moodleCleanText, moodleTaskSummary, moodleTaskURL } from '../core/helpers.js';
 import { closeModals } from '../core/modals.js';
+import { route } from '../core/routes.js';
 import { S, busy, clearMoodle, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId, saveMoodle } from '../core/state.js';
 import { MOODLE_MAX_CONTEXT, moodleCourseName, moodleDirectURL, moodleEventDate, moodleEventSummary, moodleRequest, safeMoodleFunctions } from './client.js';
 export const moodleSessionActive = () => Boolean(getMoodle().token);
@@ -253,5 +254,5 @@ export function moodleLogout() {
   updateMoodleUI();
   closeModals();
   renderChat();
-  window.location.assign('/');
+  window.location.assign(route());
 }

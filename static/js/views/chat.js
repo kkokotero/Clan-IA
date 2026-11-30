@@ -4,6 +4,7 @@ import { handleUIAction } from '../chat/render.js';
 import { $, app, closeMenu, form, historyEl, input, menuQuery, menuToggle, messagesEl, setMenu } from '../core/dom.js';
 import { initModals } from '../core/modals.js';
 import { getMoodle } from '../core/state.js';
+import { route } from '../core/routes.js';
 import { S, busy, conversations, currentId, editingId, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
 import { moodleLogout, moodleSessionActive, updateMoodleUI } from '../moodle/session.js';
 import { openSettings } from '../settings/settings.js';
@@ -11,7 +12,7 @@ const paramsChat = new URLSearchParams(window.location.search);
 const chatSolicitado = paramsChat.get('chat');
 if (!getMoodle().token) {
   if (chatSolicitado) localStorage.setItem('ritchie-ia-chat-pendiente', chatSolicitado);
-  window.location.replace('/');
+  window.location.replace(route());
 }
 setMenu(!menuQuery.matches);
 load();
@@ -137,14 +138,14 @@ export function initChat() {
       e.preventDefault();
       if (act.dataset.action === "cancel-edit") {
         S.editingId = null;
-        window.location.assign('/');
+        window.location.assign(route());
         return;
       }
       handleMsgAction(act);
       return;
     }
     if (!act) return;
-    if (act.dataset.action === "tl") window.location.assign('/settings/tl/');
+    if (act.dataset.action === "tl") window.location.assign(route('settings/tl/'));
     if (act.dataset.action === "open-ai-settings") {
       closeMenu();
       openSettings("ia");
@@ -199,7 +200,7 @@ export function initChat() {
     closeMenu();
     if (!moodleSessionActive()) {
       e.preventDefault();
-      window.location.assign('/');
+      window.location.assign(route());
     }
   });
   $("#logoutBtnSide")?.addEventListener("click", (e) => {
@@ -212,7 +213,7 @@ export function initChat() {
     if (S.busy) return;
     S.currentId = null;
     S.editingId = null;
-    try { window.history.replaceState(null, '', '/chat/'); } catch (e) {}
+    try { window.history.replaceState(null, '', route('chat/')); } catch (e) {}
     renderChat();
     renderHistory();
     closeMenu();
@@ -229,7 +230,7 @@ export function initChat() {
       S.conversations = S.conversations.filter((c) => c.id !== del.dataset.del);
       if (S.currentId === del.dataset.del) {
         S.currentId = null;
-        try { window.history.replaceState(null, '', '/chat/'); } catch (e) {}
+        try { window.history.replaceState(null, '', route('chat/')); } catch (e) {}
       }
       save();
       renderChat();
@@ -241,7 +242,7 @@ export function initChat() {
       S.currentId = item.dataset.id;
       S.editingId = null;
       try {
-        window.history.pushState(null, '', `/chat/?chat=${encodeURIComponent(S.currentId)}`);
+        window.history.pushState(null, '', route(`chat/?chat=${encodeURIComponent(S.currentId)}`));
       } catch (e) {}
       renderChat();
       renderHistory();
@@ -266,7 +267,7 @@ export function initChat() {
   );
   $("#mobileProfileBtn").addEventListener("click", () => {
     closeMenu();
-    window.location.assign('/settings/ai/');
+    window.location.assign(route('settings/ai/'));
   });
   $("#scrim").addEventListener("click", () => setMenu(false));
   menuQuery.addEventListener("change", (e) => setMenu(!e.matches));

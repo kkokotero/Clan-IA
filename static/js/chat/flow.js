@@ -6,6 +6,7 @@ import { $, chat, escapeHTML, form, historyEl, icon, input, main, messagesEl, no
 import { pause } from '../core/helpers.js';
 import { SENSITIVE, containsPII, redactPII } from '../core/privacy.js';
 import { getSettings } from '../core/settings-store.js';
+import { isRoute, route } from '../core/routes.js';
 import { S, busy, conversations, currentId, editingId, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
 import { moodleSessionActive, syncChatAccess } from '../moodle/session.js';
 export function renderHistory() {
@@ -69,8 +70,8 @@ export function ask(question, options = {}) {
     S.conversations.push(conv);
     S.currentId = conv.id;
     try {
-      if (window.location.pathname === '/chat/')
-        window.history.pushState(null, '', `/chat/?chat=${encodeURIComponent(conv.id)}`);
+      if (isRoute('chat/'))
+        window.history.pushState(null, '', route(`chat/?chat=${encodeURIComponent(conv.id)}`));
     } catch (e) {}
   }
   const conv = current();

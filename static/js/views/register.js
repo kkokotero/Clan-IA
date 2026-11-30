@@ -2,7 +2,8 @@ import { $, chat } from '../core/dom.js';
 import { S, busy, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId, resetMoodleData, saveMoodle } from '../core/state.js';
 import { moodleLogin } from '../moodle/client.js';
 import { ensureMoodleSession, setMoodleStatus } from '../moodle/session.js';
-if (getMoodle().token) window.location.replace('/chat/');
+import { route } from '../core/routes.js';
+if (getMoodle().token) window.location.replace(route('chat/'));
 if (new URLSearchParams(window.location.search).get('moodle') === 'renovar')
   setMoodleStatus('Tu sesión de Moodle venció. Vuelve a ingresar para renovarla.');
 export function initRegister() {
@@ -48,7 +49,7 @@ export function initRegister() {
       const pendiente = localStorage.getItem('ritchie-ia-chat-pendiente');
     localStorage.removeItem('ritchie-ia-chat-pendiente');
     window.location.assign(
-      pendiente ? `/chat/?chat=${encodeURIComponent(pendiente)}` : '/chat/',
+      pendiente ? route(`chat/?chat=${encodeURIComponent(pendiente)}`) : route('chat/'),
     );
     } catch (err) {
       const raw = String(err.message || err).trim();

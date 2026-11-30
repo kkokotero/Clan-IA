@@ -1,4 +1,5 @@
 import { save } from '../chat/model.js';
+import { route } from '../core/routes.js';
 import { $, form, normalize } from '../core/dom.js';
 import { MOODLE_DEFAULT_BASE, MOODLE_SERVICE, S, busy, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId, normalizeMoodle } from '../core/state.js';
 export async function moodleRequest(fn, params = {}) {
@@ -18,7 +19,7 @@ export async function moodleRequest(fn, params = {}) {
   });
   const sesionVencida = () => {
     clearMoodle();
-    try { window.location.assign('/?moodle=renovar'); } catch (e) {}
+    try { window.location.assign(route('?moodle=renovar')); } catch (e) {}
     return new Error('Tu sesión de Moodle venció. Vuelve a ingresar para renovarla.');
   };
   if (res.status === 401) throw sesionVencida();
