@@ -1,17 +1,33 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
 
+	import favicon from '#lib/images/favicon.svg';
+
 	let { children }: LayoutProps = $props();
 </script>
+
+<svelte:head>
+	<link rel="icon" type="image/svg+xml" href={favicon} />
+	<title>Clan IA</title>
+</svelte:head>
 
 <div class="app">
 	<main>
 		{@render children()}
 	</main>
-
-	<footer>
-		<p>
-			visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to learn about SvelteKit
-		</p>
-	</footer>
 </div>
+
+<style>
+	:global(*),
+	:global(*::before),
+	:global(*::after) {
+		font-family: -apple-system-body, ui-sans-serif, -apple-system, "system-ui", "Segoe UI", Helvetica, "Apple Color Emoji", Arial, "sans-serif", "Segoe UI Emoji", "Segoe UI Symbol";
+
+		interpolate-size: allow-keywords;
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+
+		line-height: 1.5;
+	}
+</style>
