@@ -24,6 +24,7 @@
 </div>
 
 <style>
+
 	:global(*),
 	:global(*::before),
 	:global(*::after) {
