@@ -10,15 +10,15 @@ Registro cronológico y técnico de cómo se construyó el asistente educativo *
 
 Esta bitácora no sustituye a los documentos del proyecto: los enlaza y los conecta con el historial de cambios.
 
-| Documento | Qué contiene | Conexión con esta bitácora |
-|---|---|---|
-| [docs/prompt.md](docs/prompt.md) | Brief original del encargo: identidad, Material 3 Expressive, estructura de la app, requisitos técnicos y resultado esperado. | Es el **punto de partida**. La sección 1 resume qué se pidió y la sección 6 indica qué se cumplió, qué se adaptó y qué quedó pendiente. |
-| [README.md](README.md) | Guía de uso, proveedores y modelos, comportamiento de las respuestas, privacidad y lista de archivos. | Es el **estado actual** del producto. La sección 3 explica cómo se llegó a ese funcionamiento y la sección 4 describe la arquitectura resultante. |
-| [HALLAZGOS.md](HALLAZGOS.md) | Prueba con otro equipo, revisión propia con 18 preguntas, fallas corregidas y temas abiertos. | Es el **cierre del ciclo de validación**. La sección 6 retoma sus pendientes y los conecta con los últimos commits. |
-| [index.html](index.html) | Estructura de la SPA: barra lateral, chat, modales de documento y configuración. | Se mantuvo en la raíz tras la reorganización de assets (`d13c4bb`). |
-| [static/app.js](static/app.js) | Chat, historial, conexión con la IA, prompt, intérprete de respuestas y motor local. | Es el núcleo del flujo descrito en la sección 3. |
-| [static/styles.css](static/styles.css) | Sistema visual Material 3 Expressive y estilos de los componentes generados por la IA. | Materializa la dirección visual pedida en [docs/prompt.md](docs/prompt.md). |
-| [static/site.webmanifest](static/site.webmanifest) | Manifiesto PWA con los iconos del conejo. | Se añadió junto al favicon en `f2efb49` y se ajustó en `d13c4bb`. |
+| Documento                                          | Qué contiene                                                                                                                  | Conexión con esta bitácora                                                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/prompt.md](docs/prompt.md)                   | Brief original del encargo: identidad, Material 3 Expressive, estructura de la app, requisitos técnicos y resultado esperado. | Es el **punto de partida**. La sección 1 resume qué se pidió y la sección 6 indica qué se cumplió, qué se adaptó y qué quedó pendiente.           |
+| [README.md](README.md)                             | Guía de uso, proveedores y modelos, comportamiento de las respuestas, privacidad y lista de archivos.                         | Es el **estado actual** del producto. La sección 3 explica cómo se llegó a ese funcionamiento y la sección 4 describe la arquitectura resultante. |
+| [HALLAZGOS.md](HALLAZGOS.md)                       | Prueba con otro equipo, revisión propia con 18 preguntas, fallas corregidas y temas abiertos.                                 | Es el **cierre del ciclo de validación**. La sección 6 retoma sus pendientes y los conecta con los últimos commits.                               |
+| [index.html](index.html)                           | Estructura de la SPA: barra lateral, chat, modales de documento y configuración.                                              | Se mantuvo en la raíz tras la reorganización de assets (`d13c4bb`).                                                                               |
+| [static/app.js](static/app.js)                     | Chat, historial, conexión con la IA, prompt, intérprete de respuestas y motor local.                                          | Es el núcleo del flujo descrito en la sección 3.                                                                                                  |
+| [static/styles.css](static/styles.css)             | Sistema visual Material 3 Expressive y estilos de los componentes generados por la IA.                                        | Materializa la dirección visual pedida en [docs/prompt.md](docs/prompt.md).                                                                       |
+| [static/site.webmanifest](static/site.webmanifest) | Manifiesto PWA con los iconos del conejo.                                                                                     | Se añadió junto al favicon en `f2efb49` y se ajustó en `d13c4bb`.                                                                                 |
 
 > Nota de trazabilidad: `docs/prompt.md` es el documento de entrada del encargo. Antes de esta bitácora no aparecía en el historial de Git; se versiona junto con ella para conservar el brief original al lado del código.
 
@@ -46,28 +46,28 @@ Los hashes se pueden inspeccionar con `git show <hash>`. Las fechas y los mensaj
 
 ### Día 1 — 24 de noviembre: de la maqueta a la app con IA
 
-| Hora | Commit | Qué se hizo | Por qué / resultado |
-|---|---|---|---|
-| 07:18 | `be14fe8` | Primera estructura HTML, CSS y JS en `semana-1/`. | Nace la interfaz base: barra lateral, chat y estilos iniciales. El JS ya guardaba conversaciones en `localStorage`. |
+| Hora  | Commit    | Qué se hizo                                                            | Por qué / resultado                                                                                                                                                                             |
+| ----- | --------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 07:18 | `be14fe8` | Primera estructura HTML, CSS y JS en `semana-1/`.                      | Nace la interfaz base: barra lateral, chat y estilos iniciales. El JS ya guardaba conversaciones en `localStorage`.                                                                             |
 | 13:58 | `a67d60d` | Refactor de componentes y cambio de marca de «Clan IA» a «Ritchie AI». | Gran salto funcional: se integra el historial, el motor local y **la conexión directa con Gemini y OpenRouter**, con streaming y renderizado vía OpenUI. Se crean `README.md` y `HALLAZGOS.md`. |
-| 21:10 | `c13552c` | Movimiento de `semana-1/` a la raíz. | El proyecto deja de ser una carpeta de entrega semanal y pasa a ser la app principal. |
-| 21:23 | `76356b6` | Pie del menú móvil fijo y aviso de IA desconectada en la página. | Se corrige que el historial tapara el perfil en móvil y se hace visible la falta de conexión sin mensajes intrusivos en el lateral. |
-| 21:30 | `d31b46d` | Retirada de textos de estado de la IA. | El estado pasa a comunicarse de forma visual (interfaz monocromática / avatar con borde verde) en lugar de chips y etiquetas. |
-| 21:39 | `d4e53ad` | Renovación del estado vacío del chat. | Bienvenida y cuatro sugerencias aleatorias por conversación; el campo se centra y el aviso de errores se acorta al final del historial. |
-| 21:45 | `d1e9d66` | Ajuste del historial y simplificación del estado vacío. | Se corrige el icono que ocupaba el texto del historial y se retira el logo del hero. |
-| 22:08 | `d63e5ac` | Mensajes de formulario condicionados y UI de OpenUI unificada. | Los datos de un formulario viajan a la IA como contexto sin mostrar un mensaje de usuario extra; se aplica la paleta y el tema claro desde la raíz, incluidos desplegables y popovers. |
-| 22:22 | `f2efb49` | Configuración ampliada y favicon del conejo. | Aparecen las pestañas de IA y de chats/historial (estadísticas, exportación JSON y borrado), además de `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, iconos PWA y `site.webmanifest`. |
+| 21:10 | `c13552c` | Movimiento de `semana-1/` a la raíz.                                   | El proyecto deja de ser una carpeta de entrega semanal y pasa a ser la app principal.                                                                                                           |
+| 21:23 | `76356b6` | Pie del menú móvil fijo y aviso de IA desconectada en la página.       | Se corrige que el historial tapara el perfil en móvil y se hace visible la falta de conexión sin mensajes intrusivos en el lateral.                                                             |
+| 21:30 | `d31b46d` | Retirada de textos de estado de la IA.                                 | El estado pasa a comunicarse de forma visual (interfaz monocromática / avatar con borde verde) en lugar de chips y etiquetas.                                                                   |
+| 21:39 | `d4e53ad` | Renovación del estado vacío del chat.                                  | Bienvenida y cuatro sugerencias aleatorias por conversación; el campo se centra y el aviso de errores se acorta al final del historial.                                                         |
+| 21:45 | `d1e9d66` | Ajuste del historial y simplificación del estado vacío.                | Se corrige el icono que ocupaba el texto del historial y se retira el logo del hero.                                                                                                            |
+| 22:08 | `d63e5ac` | Mensajes de formulario condicionados y UI de OpenUI unificada.         | Los datos de un formulario viajan a la IA como contexto sin mostrar un mensaje de usuario extra; se aplica la paleta y el tema claro desde la raíz, incluidos desplegables y popovers.          |
+| 22:22 | `f2efb49` | Configuración ampliada y favicon del conejo.                           | Aparecen las pestañas de IA y de chats/historial (estadísticas, exportación JSON y borrado), además de `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, iconos PWA y `site.webmanifest`.   |
 
 ### Día 2 — 25 de noviembre: madurez funcional y organización
 
-| Hora | Commit | Qué se hizo | Por qué / resultado |
-|---|---|---|---|
-| 06:30 | `ffb75b7` | Configuración reorganizada en secciones verticales, más Ayuda y TL. | El modal pasa a cuatro secciones (IA, chats, ayuda y TL). Se renombra «coach» por «TL (Team Leader)» en interfaz, respuestas y documentación. |
-| 06:58 | `9530bac` | «Rehacer» sustituye la respuesta y las acciones pasan a iconos. | Al rehacer, el mensaje anterior se reemplaza de inmediato por un estado pendiente y la nueva respuesta ocupa el mismo lugar. Las acciones son iconos grandes con etiqueta accesible y, en escritorio, aparecen al pasar el cursor o enfocar. |
-| 07:22 | `056c563` | Secciones de configuración en barra superior en móvil. | En pantallas pequeñas las cuatro secciones se muestran como pestañas horizontales con desplazamiento lateral. |
-| 07:37 | `8e321db` | Ampliación de la UI generada por la IA y mejoras en formularios. | Más componentes en las respuestas (tarjetas, pasos, tablas, pestañas, entidades, avisos), formularios más cuidados y tipografía acorde a Material 3 Expressive. |
-| 08:06 | `b6c3d88` | Refactor importante de estructura y legibilidad. | Cambio arquitectónico clave: se deja de usar el `Renderer` oficial de OpenUI y se adopta un **renderizador propio** en `app.js` + `styles.css`. El bundle de OpenUI se conserva solo para construir el prompt. |
-| 08:10 | `d13c4bb` | Assets movidos a `static/` y `static/favicons/`. | Organización final: `index.html` permanece en la raíz; CSS, JS y manifiesto van a `static/`, y los iconos a `static/favicons/`. Se actualizan todas las rutas. |
+| Hora  | Commit    | Qué se hizo                                                         | Por qué / resultado                                                                                                                                                                                                                          |
+| ----- | --------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 06:30 | `ffb75b7` | Configuración reorganizada en secciones verticales, más Ayuda y TL. | El modal pasa a cuatro secciones (IA, chats, ayuda y TL). Se renombra «coach» por «TL (Team Leader)» en interfaz, respuestas y documentación.                                                                                                |
+| 06:58 | `9530bac` | «Rehacer» sustituye la respuesta y las acciones pasan a iconos.     | Al rehacer, el mensaje anterior se reemplaza de inmediato por un estado pendiente y la nueva respuesta ocupa el mismo lugar. Las acciones son iconos grandes con etiqueta accesible y, en escritorio, aparecen al pasar el cursor o enfocar. |
+| 07:22 | `056c563` | Secciones de configuración en barra superior en móvil.              | En pantallas pequeñas las cuatro secciones se muestran como pestañas horizontales con desplazamiento lateral.                                                                                                                                |
+| 07:37 | `8e321db` | Ampliación de la UI generada por la IA y mejoras en formularios.    | Más componentes en las respuestas (tarjetas, pasos, tablas, pestañas, entidades, avisos), formularios más cuidados y tipografía acorde a Material 3 Expressive.                                                                              |
+| 08:06 | `b6c3d88` | Refactor importante de estructura y legibilidad.                    | Cambio arquitectónico clave: se deja de usar el `Renderer` oficial de OpenUI y se adopta un **renderizador propio** en `app.js` + `styles.css`. El bundle de OpenUI se conserva solo para construir el prompt.                               |
+| 08:10 | `d13c4bb` | Assets movidos a `static/` y `static/favicons/`.                    | Organización final: `index.html` permanece en la raíz; CSS, JS y manifiesto van a `static/`, y los iconos a `static/favicons/`. Se actualizan todas las rutas.                                                                               |
 
 ### Lectura rápida de la evolución
 
@@ -95,10 +95,10 @@ La key se escribe en el modal de configuración y viaja **directamente desde el 
 
 ### 3.2 Proveedores y modelos
 
-| Proveedor | Endpoint | Modelos |
-|---|---|---|
-| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent?key=…` (y `:streamGenerateContent?alt=sse&key=…` para streaming) | Por defecto `gemini-4-hydrogen` (recomendado); también `gemini-3.5-flash-lite` (rápido). Se retiraron modelos deprecados o saturados con 503. |
-| OpenRouter | `https://openrouter.ai/api/v1/chat/completions` con cabecera `Authorization: Bearer <key>` | Por defecto `openrouter/free`; también modelos `:free` como Nemotron 3 Ultra, ERNIE 5.5 Flash, Gemma 4 26B y Ling 3.2 Flash. El catálogo exacto de IDs está en `PROVIDERS` ([static/app.js](static/app.js), líneas 21-63). |
+| Proveedor     | Endpoint                                                                                                                                           | Modelos                                                                                                                                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent?key=…` (y `:streamGenerateContent?alt=sse&key=…` para streaming) | Por defecto `gemini-4-hydrogen` (recomendado); también `gemini-3.5-flash-lite` (rápido). Se retiraron modelos deprecados o saturados con 503.                                                                              |
+| OpenRouter    | `https://openrouter.ai/api/v1/chat/completions` con cabecera `Authorization: Bearer <key>`                                                         | Por defecto `openrouter/free`; también modelos `:free` como Nemotron 3 Ultra, ERNIE 5.5 Flash, Gemma 4 26B y Ling 3.2 Flash. El catálogo exacto de IDs está en `PROVIDERS` ([static/app.js](static/app.js), líneas 21-63). |
 
 Si un modelo responde **503/429** (alta demanda o cuota), la app reintenta automáticamente con el siguiente modelo gratuito de la lista antes de mostrar el error (comportamiento descrito en [README.md](README.md)). El reintento solo se activa si el mensaje coincide con `/503|429|quota|rate.?limit|exceeded|UNAVAILABLE|RESOURCE_EXHAUSTED|overload|high demand/i` (`askAI` y `streamAI`; ver §3.9); en streaming se descarta el texto parcial del modelo caído antes de probar el siguiente. Las peticiones usan `temperature: 0.3` y un máximo de 2500 tokens de salida; Gemini envía la key en la URL y OpenRouter en la cabecera `Bearer`, con `HTTP-Referer` y `X-Title` (líneas 680-725 y 835-899).
 
@@ -267,17 +267,17 @@ Gemini y OpenRouter y se documenta la limitación en el README.
 
 ### 3.10 Mapa rápido del código
 
-| Bloque | Líneas de [static/app.js](static/app.js) | Responsabilidad |
-|---|---|---|
-| `PROVIDERS`, `SYSTEM_PROMPT`, `buildSystemPrompt` | 21-183 | Catálogo de modelos, reglas y construcción del prompt con OpenUI |
-| Configuración y PII | 200-272 | `localStorage`, memoria de respaldo, redacción de datos |
-| `KNOWLEDGE`, `SENSITIVE`, motor local | 274-676 | Respuestas de demostración, derivación al TL y scoring de intenciones |
-| Llamadas a IA y streaming | 679-929 | Gemini/OpenRouter, SSE, reintentos y fallback |
-| Parser y renderizador OpenUI | 931-1304 | De `root = Card(...)` a HTML con las clases de la app |
-| Flujo principal | 1483-1614 | `ask` → `respond` → `finishResponse` |
-| Ramas y acciones | 1622-1775 | Copiar, rehacer, editar, cambiar rama, estado de conexión |
-| Eventos y configuración | 1809-2117 | Envío, formularios, pestañas, key y gestión del historial |
-| Arranque | 2191-2196 | `load → render → refreshAIStatus` |
+| Bloque                                            | Líneas de [static/app.js](static/app.js) | Responsabilidad                                                       |
+| ------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------- |
+| `PROVIDERS`, `SYSTEM_PROMPT`, `buildSystemPrompt` | 21-183                                   | Catálogo de modelos, reglas y construcción del prompt con OpenUI      |
+| Configuración y PII                               | 200-272                                  | `localStorage`, memoria de respaldo, redacción de datos               |
+| `KNOWLEDGE`, `SENSITIVE`, motor local             | 274-676                                  | Respuestas de demostración, derivación al TL y scoring de intenciones |
+| Llamadas a IA y streaming                         | 679-929                                  | Gemini/OpenRouter, SSE, reintentos y fallback                         |
+| Parser y renderizador OpenUI                      | 931-1304                                 | De `root = Card(...)` a HTML con las clases de la app                 |
+| Flujo principal                                   | 1483-1614                                | `ask` → `respond` → `finishResponse`                                  |
+| Ramas y acciones                                  | 1622-1775                                | Copiar, rehacer, editar, cambiar rama, estado de conexión             |
+| Eventos y configuración                           | 1809-2117                                | Envío, formularios, pestañas, key y gestión del historial             |
+| Arranque                                          | 2191-2196                                | `load → render → refreshAIStatus`                                     |
 
 ---
 
@@ -309,15 +309,15 @@ La separación entre interfaz (`index.html` + `styles.css`), lógica (`app.js`),
 
 ## 5. Decisiones y aprendizajes
 
-| Decisión | Alternativa descartada | Motivo |
-|---|---|---|
-| HTML/CSS/JS sin build | React + TypeScript + Tailwind pedidos en [docs/prompt.md](docs/prompt.md) | Abrir `index.html` sin servidor ni dependencias de instalación; simplicidad de entrega. |
-| Llamada directa al proveedor | Backend con la key | No hay servidor; la key queda en el navegador y viaja solo a Gemini/OpenRouter. Consecuencia: usar key de prueba y restringida. |
-| CDN solo para el prompt | CSS y `Renderer` de OpenUI en producción (`a67d60d` → `b6c3d88`) | Evitar estilos ajenos y lograr que las respuestas se vean como el resto de la app; el CDN deja de ser crítico para el dibujo. |
-| Estado de conexión visual | Chips y textos «IA activa» / «Modo demostración» (`d31b46d`) | Menos ruido; aviso explícito solo cuando falta la key (`76356b6`). |
-| Rehacer en el mismo lugar | Insertar una respuesta nueva | Evita duplicados y conserva el hilo legible (`9530bac`). |
-| Pestañas horizontales en móvil | Columna vertical también en móvil | Aprovechar el ancho disponible y mantener las cuatro secciones accesibles (`056c563`). |
-| Assets en `static/` | Archivos sueltos en la raíz | Organización y rutas claras sin cambiar el funcionamiento (`d13c4bb`). |
+| Decisión                       | Alternativa descartada                                                    | Motivo                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| HTML/CSS/JS sin build          | React + TypeScript + Tailwind pedidos en [docs/prompt.md](docs/prompt.md) | Abrir `index.html` sin servidor ni dependencias de instalación; simplicidad de entrega.                                         |
+| Llamada directa al proveedor   | Backend con la key                                                        | No hay servidor; la key queda en el navegador y viaja solo a Gemini/OpenRouter. Consecuencia: usar key de prueba y restringida. |
+| CDN solo para el prompt        | CSS y `Renderer` de OpenUI en producción (`a67d60d` → `b6c3d88`)          | Evitar estilos ajenos y lograr que las respuestas se vean como el resto de la app; el CDN deja de ser crítico para el dibujo.   |
+| Estado de conexión visual      | Chips y textos «IA activa» / «Modo demostración» (`d31b46d`)              | Menos ruido; aviso explícito solo cuando falta la key (`76356b6`).                                                              |
+| Rehacer en el mismo lugar      | Insertar una respuesta nueva                                              | Evita duplicados y conserva el hilo legible (`9530bac`).                                                                        |
+| Pestañas horizontales en móvil | Columna vertical también en móvil                                         | Aprovechar el ancho disponible y mantener las cuatro secciones accesibles (`056c563`).                                          |
+| Assets en `static/`            | Archivos sueltos en la raíz                                               | Organización y rutas claras sin cambiar el funcionamiento (`d13c4bb`).                                                          |
 
 ---
 

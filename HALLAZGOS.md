@@ -7,13 +7,13 @@ Completar después de que otro equipo pruebe la maqueta.
 
 ## Recorrido probado
 
-| Paso | ¿Se entendió a la primera? | Observación |
-|---|---|---|
-| 1. Campo claro con pregunta de ejemplo | | |
-| 2. Señal de espera ("Pensando...") | | |
-| 3. Respuesta corta | | |
-| 4. Fuente debajo | | |
-| 5. Si falló, mensaje con salida | | |
+| Paso                                   | ¿Se entendió a la primera? | Observación |
+| -------------------------------------- | -------------------------- | ----------- |
+| 1. Campo claro con pregunta de ejemplo |                            |             |
+| 2. Señal de espera ("Pensando...")     |                            |             |
+| 3. Respuesta corta                     |                            |             |
+| 4. Fuente debajo                       |                            |             |
+| 5. Si falló, mensaje con salida        |                            |             |
 
 ## Hallazgos
 
@@ -22,6 +22,7 @@ Completar después de que otro equipo pruebe la maqueta.
 3.
 
 ## Cambios que haremos
+
 -
 
 ---
@@ -33,6 +34,7 @@ Probado en el sitio publicado con 18 preguntas, el error y el botón de reformul
 **Funcionaba bien:** respuesta corta con fuente, error honesto con salida, reformular devuelve la pregunta al campo, temas sensibles desviados al coach.
 
 **Fallas encontradas y ya corregidas:**
+
 1. "notas" y "personalizar" se desviaban al coach sin ser temas delicados.
 2. "¿Cuál es la fecha límite?" y "¿Quién es el coach?" daban error.
 3. "¿Qué actividades tengo pendientes del proyecto?" respondía con la entrega del proyecto (ahora gana el tema más específico).
