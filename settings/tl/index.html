@@ -4,20 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Clan IA — TL (Team Leader)</title>
-  <link rel="icon" type="image/svg+xml" href="/static/favicons/favicon.svg" />
-  <link rel="icon" type="image/x-icon" href="/static/favicons/favicon.ico" />
-  <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png" />
-  <link rel="manifest" href="/static/site.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="../../static/favicons/favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="../../static/favicons/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="../../static/favicons/apple-touch-icon.png" />
+  <link rel="manifest" href="../../static/site.webmanifest" />
   <meta name="theme-color" content="#6750A4" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..600,0,0" />
-  <link rel="stylesheet" href="/static/styles/tokens.css" />
-  <link rel="stylesheet" href="/static/styles/components.css" />
-  <link rel="stylesheet" href="/static/styles/chat.css" />
-  <link rel="stylesheet" href="/static/styles/settings.css" />
-  <link rel="stylesheet" href="/static/styles/responsive.css" />
+  <link rel="stylesheet" href="../../static/styles/tokens.css" />
+  <link rel="stylesheet" href="../../static/styles/components.css" />
+  <link rel="stylesheet" href="../../static/styles/chat.css" />
+  <link rel="stylesheet" href="../../static/styles/settings.css" />
+  <link rel="stylesheet" href="../../static/styles/responsive.css" />
 </head>
 <body>
 <div class="app" id="app">
@@ -57,13 +57,13 @@
       <nav class="history" id="history" aria-label="Historial de conversaciones"></nav>
 
       <div class="sidebar-footer">
-        <a class="btn btn-tonal block" id="tlBtnSide" href="/settings/tl/"><span class="ic">groups</span><span class="label">Hablar con
+        <a class="btn btn-tonal block" id="tlBtnSide" href="../tl/"><span class="ic">groups</span><span class="label">Hablar con
             el TL (Team Leader)</span></a>
         <a class="nav-item" id="moodleBtnSide" href="https://moodle.riwi.io/my/" target="_blank" rel="noopener"><span class="ic">school</span><span class="label">Mi
             Moodle</span></a>
-        <a class="nav-item" id="logoutBtnSide" href="/" hidden><span class="ic">logout</span><span
+        <a class="nav-item" id="logoutBtnSide" href="../../" hidden><span class="ic">logout</span><span
             class="label">Cerrar sesión de Moodle</span></a>
-        <a class="profile" id="profileBtn" href="/settings/profile/"
+        <a class="profile" id="profileBtn" href="../profile/"
           title="Abrir configuración de IA (se guarda en este navegador)"
           aria-label="Abrir configuración de IA del perfil">
           <div class="avatar-user" id="userAvatar" aria-hidden="true">ES</div>
@@ -79,11 +79,11 @@
 <main class="main settings-main">
   <div class="settings-layout">
     <nav class="settings-nav" aria-label="Menú de configuración">
-        <a class="settings-nav-item" href="/settings/profile/"><span class="ic sm">person</span><span>Perfil</span></a>
-        <a class="settings-nav-item" href="/settings/ai/" aria-current="false"><span class="ic sm">key</span><span>IA</span></a>
-        <a class="settings-nav-item" href="/settings/chats/" aria-current="false"><span class="ic sm">chat</span><span>Chats e historial</span></a>
-        <a class="settings-nav-item" href="/settings/help/" aria-current="false"><span class="ic sm">help</span><span>Ayuda</span></a>
-        <a class="settings-nav-item active" href="/settings/tl/" aria-current="page"><span class="ic sm">groups</span><span>TL (Team Leader)</span></a>
+        <a class="settings-nav-item" href="../profile/"><span class="ic sm">person</span><span>Perfil</span></a>
+        <a class="settings-nav-item" href="../ai/" aria-current="false"><span class="ic sm">key</span><span>IA</span></a>
+        <a class="settings-nav-item" href="../chats/" aria-current="false"><span class="ic sm">chat</span><span>Chats e historial</span></a>
+        <a class="settings-nav-item" href="../help/" aria-current="false"><span class="ic sm">help</span><span>Ayuda</span></a>
+        <a class="settings-nav-item active" href="../tl/" aria-current="page"><span class="ic sm">groups</span><span>TL (Team Leader)</span></a>
       <hr class="settings-nav-sep" />
       <button class="settings-nav-item danger" id="settingsLogout" type="button"><span class="ic sm">logout</span><span>Cerrar sesión</span></button>
     </nav>
@@ -148,6 +148,6 @@
   </div>
 </main>
 </div>
-  <script type="module" src="/static/js/views/settings.js"></script>
+  <script type="module" src="../../static/js/views/settings.js"></script>
 </body>
 </html>
