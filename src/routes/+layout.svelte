@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { LayoutProps } from './$types';
 
+	import Header from '#lib/components/Header.svelte';
+	
 	import favicon from '#lib/images/favicon.svg';
 
 	let { children }: LayoutProps = $props();
@@ -12,6 +14,10 @@
 </svelte:head>
 
 <div class="app">
+	<header>
+		<Header />
+	</header>
+
 	<main>
 		{@render children()}
 	</main>
