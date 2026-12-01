@@ -4,6 +4,8 @@ import { register, renderChildren } from './registry.js';
 import { actionText, asArray, safeIconHTML, valText } from './primitives.js';
 
 const argsOf = (node) => (Array.isArray(node?.args) ? node.args : []);
+const normalizedText = (value) =>
+  valText(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 const numeric = (value) => {
   if (value === null || value === undefined || String(value).trim() === '') return null;
   const parsed = Number(value);
@@ -133,6 +135,14 @@ register('TaskItem', (a) => {
   const modality = valText(a[5]);
   const url = normalizeTaskURL(a[6]);
   const action = actionText(a[7]);
+  const detailAction =
+    action
+      ? normalizedText(action).includes(normalizedText(title))
+        ? action
+        : `${action}: ${title}`
+      : url
+        ? `Ver detalles de ${title}`
+        : '';
 
   return `<article class="ui-task-item">
     <div class="ui-task-top">
@@ -147,7 +157,7 @@ register('TaskItem', (a) => {
     ${instructions ? `<p class="ui-task-instructions">${escapeHTML(instructions)}</p>` : ''}
     <div class="ui-task-actions">
       ${url ? `<a class="ui-btn ui-btn-primary ui-task-open" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${safeIconHTML('open_in_new')}Abrir trabajo en Moodle</a>` : ''}
-      ${action ? `<button type="button" class="ui-btn ui-btn-secondary" data-toassistant="${escapeHTML(action)}">${safeIconHTML(url ? 'psychology' : 'open_in_new')}${url ? 'Ver más detalles' : 'Consultar acceso en Moodle'}</button>` : ''}
+      ${detailAction ? `<button type="button" class="ui-btn ui-btn-secondary" data-toassistant="${escapeHTML(detailAction)}">${safeIconHTML(url ? 'psychology' : 'open_in_new')}${url ? 'Ver más detalles' : 'Consultar acceso en Moodle'}</button>` : ''}
     </div>
   </article>`;
 });

@@ -49,6 +49,34 @@ function recentPresentationNote() {
   return `\nÚLTIMAS ESTRUCTURAS VISUALES DE ESTE CHAT (de más reciente a más antigua): ${history}. Elige una composición distinta y pertinente cuando haya alternativas; evita repetir encabezado, bloques y orden por costumbre. No omitas ni sustituyas un componente especializado si es el formato más claro para esos datos.`;
 }
 
+function recentTaskReferenceNote() {
+  const conversation = S.conversations.find((item) => item.id === S.currentId);
+  if (!conversation?.activeLeafId || !Array.isArray(conversation.nodes)) return '';
+
+  const nodes = new Map(conversation.nodes.map((node) => [node.id, node]));
+  let node = nodes.get(conversation.activeLeafId);
+  while (node && node.role !== 'user') node = node.parentId ? nodes.get(node.parentId) : null;
+  const currentQuestion = String(node?.text || node?.message || '').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  const namedTask = S.moodleTasks.find((item) => {
+    const name = String(item.name || '').normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+    return name && currentQuestion.includes(name);
+  });
+  if (namedTask)
+    return `\nREFERENCIA DE LA CONVERSACIÓN: La pregunta actual identifica exactamente la tarea «${namedTask.name}» del curso «${namedTask.course}». Usa esta actividad, no otra con un tema parecido.`;
+
+  node = node?.parentId ? nodes.get(node.parentId) : null;
+  while (node && node.role !== 'bot') node = node.parentId ? nodes.get(node.parentId) : null;
+  if (!node) return '';
+
+  const response = `${node.response || ''}\n${node.short || ''}\n${node.message || ''}`;
+  const referencedTasks = S.moodleTasks.filter((item) => item.name && response.includes(item.name));
+  if (referencedTasks.length !== 1) return '';
+  const [task] = referencedTasks;
+  return `\nREFERENCIA DE LA CONVERSACIÓN: La respuesta inmediatamente anterior trató específicamente de la tarea «${task.name}» del curso «${task.course}». Si la pregunta actual dice «ese trabajo», «esa tarea», «qué hay que hacer» o pide «ver detalles», interpreta la referencia como esta actividad, no como otra de la lista. Vuelve a abrir esa tarea exacta en Moodle antes de detallar requisitos.`;
+}
+
 export function buildMoodlePrompt() {
   const functionList = S.moodleFunctions.length
     ? S.moodleFunctions.join(", ")
@@ -76,6 +104,7 @@ HERRAMIENTAS DEL DISPOSITIVO (fecha, hora y equipo):
 - Campos disponibles: datetime, date, time, timezone, language, platform, device, screen, viewport, pixelratio, online, network, battery, memory, cpu, preferences. Si omites "keys" se consultan todos.
 ${generatePrompt()}
 ${recentPresentationNote()}
+${recentTaskReferenceNote()}
 - OPTIMIZA LAS CONSULTAS: solicita solo los datos necesarios; combina en una misma respuesta las herramientas independientes para que se ejecuten juntas. Si una herramienta depende del resultado de otra, espera ese resultado antes de pedir la siguiente. No repitas una consulta ya ejecutada salvo que sus datos falten o haya fallado; los resultados llegan como contexto del sistema, consúltalos directamente y continúa sin volver a escribir la llamada.
 - FASE DE HERRAMIENTAS: cuando necesites consultar algo, responde SOLO con una o más líneas de herramientas, sin texto adicional, sin explicaciones y sin bloques de código. No escribas frases como "voy a consultar…": eso gasta tokens y retrasa la respuesta. Los resultados se te devuelven en el siguiente paso; úsalos tal cual. Puedes combinar varias herramientas en la misma respuesta.
 
@@ -108,7 +137,7 @@ TRABAJOS Y TAREAS (detalles reales y acceso):
 - Si preguntan qué tareas/trabajos/entregas tiene pendientes, usa SIEMPRE MOODLE_ASSIGNMENTS({"pending":true}); no uses la lista general de tareas, MOODLE_SEARCH ni trabajos de consultas anteriores para decidir qué sigue pendiente.
 - Solo llama "pendiente" al trabajo que la consulta actual de MOODLE_ASSIGNMENTS devuelva con state "pending". Esa consulta excluye trabajos ya entregados y plazos de cierre vencidos. Si el estado no se pudo verificar, no lo presentes como pendiente; explica que Moodle no permitió confirmarlo.
 - Si preguntan por los detalles de un trabajo específico (por ejemplo, "dame más info sobre el Micro-reto N°3: Kit de Emergencia Mental"), consulta primero MOODLE_ASSIGNMENTS({}) si no está en los resultados actuales. Luego llama MOODLE_OPEN({"name":"nombre exacto del trabajo"}) para cargar su acceso y recuperar las instrucciones/archivos que estén disponibles. Si las instrucciones de Moodle ya contienen todo lo solicitado, no repitas consultas.
-- En una pregunta de seguimiento como "¿qué hay que hacer en ese trabajo?", identifica el trabajo de la conversación actual en "Trabajos consultados de Moodle" y responde sobre ESA actividad. Si el contexto no contiene sus instrucciones completas, consulta MOODLE_ASSIGNMENTS({}) y abre el nombre exacto con MOODLE_OPEN antes de responder. Explica los requisitos que Moodle sí enumera; no añadas objetivos, pasos, conceptos ni interpretaciones inferidos por el nombre del curso o de la actividad. Si Moodle no devuelve instrucciones, dilo claramente y ofrece el acceso directo.
+- En una pregunta de seguimiento como "¿qué hay que hacer en ese trabajo?", usa primero la "REFERENCIA DE LA CONVERSACIÓN" si está presente. Abre SIEMPRE el nombre exacto con MOODLE_OPEN antes de responder, aunque la tarea ya figure en el contexto. Si no hay referencia explícita, busca el trabajo por el nombre de la conversación actual; no elijas uno de una lista por coincidencia temática. Explica con detalle cada requisito que Moodle enumera, reorganizándolo como lista o pasos sin agregar objetivos, pasos, conceptos ni interpretaciones inferidos por el nombre del curso o de la actividad. Si Moodle no devuelve instrucciones, dilo claramente y ofrece el acceso directo, sin adivinar qué pide la actividad.
 - Presenta trabajos con TaskList y TaskItem: muestra el curso, el estado verificado, fecha de entrega/cierre, modalidad e instrucciones reales disponibles, no solo el URL. Incluye la URL literal de Moodle como botón "Abrir trabajo en Moodle" y una acción "Ver más detalles" si se puede consultar de nuevo.
 - Para consultar todos los trabajos sin filtrar, usa MOODLE_ASSIGNMENTS({}). Usa los campos reales que devuelve para fecha límite, curso, instrucciones y enlace; verifica los nombres con MOODLE_VERIFY antes de la respuesta.
 - Al consultar asignaciones, aprovecha los nombres de archivos adjuntos reales que devuelva Moodle. Si el usuario pregunta por fotos, imágenes o videos de la tarea, o si un adjunto visual ayuda a explicarla, llama MOODLE_MEDIA({"name":"nombre exacto del archivo"}) para cada recurso pertinente. Muestra los resultados con Image("URL real","descripción","pie") o Video("URL real","pie"); nunca inventes URLs ni presentes una imagen como si la hubieras leído si no se pudo cargar.
