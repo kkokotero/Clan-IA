@@ -2,6 +2,53 @@ import { $, app, chat } from '../core/dom.js';
 import { S, busy, conversations, currentId, editingId, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
 import { MOODLE_MAX_STEPS } from '../moodle/client.js';
 import { generatePrompt } from './tools/registry.js';
+
+const PRESENTATION_COMPONENTS = [
+  'InlineHeader',
+  'TextContent',
+  'Callout',
+  'TextCallout',
+  'Steps',
+  'Table',
+  'EntityList',
+  'ListBlock',
+  'TagBlock',
+  'Tabs',
+  'SectionBlock',
+  'Accordion',
+  'Grid',
+  'Timeline',
+  'Chart',
+  'StatGrid',
+  'Buttons',
+  'Image',
+  'Video',
+];
+
+function recentPresentationNote() {
+  const conversation = S.conversations.find((item) => item.id === S.currentId);
+  if (!conversation?.activeLeafId || !Array.isArray(conversation.nodes)) return '';
+
+  const nodes = new Map(conversation.nodes.map((node) => [node.id, node]));
+  const recent = [];
+  let node = nodes.get(conversation.activeLeafId);
+  while (node && recent.length < 3) {
+    if (node.role === 'bot' && typeof node.response === 'string' && node.response) {
+      const used = PRESENTATION_COMPONENTS.filter((component) =>
+        new RegExp(`\\b${component}\\s*\\(`).test(node.response),
+      );
+      if (used.length) recent.push(used);
+    }
+    node = node.parentId ? nodes.get(node.parentId) : null;
+  }
+  if (!recent.length) return '';
+
+  const history = recent
+    .map((components) => components.join(', '))
+    .join(' | ');
+  return `\nÚLTIMAS ESTRUCTURAS VISUALES DE ESTE CHAT (de más reciente a más antigua): ${history}. Elige una composición distinta y pertinente cuando haya alternativas; evita repetir encabezado, bloques y orden por costumbre. No omitas ni sustituyas un componente especializado si es el formato más claro para esos datos.`;
+}
+
 export function buildMoodlePrompt() {
   const functionList = S.moodleFunctions.length
     ? S.moodleFunctions.join(", ")
@@ -28,6 +75,7 @@ HERRAMIENTAS DEL DISPOSITIVO (fecha, hora y equipo):
 - Para saber la fecha de hoy, la hora, la zona horaria o cualquier dato del dispositivo, responde SOLO con una o más líneas DEVICE_INFO({"keys":["date","time","timezone"]}), sin texto adicional ni bloques de código.
 - Campos disponibles: datetime, date, time, timezone, language, platform, device, screen, viewport, pixelratio, online, network, battery, memory, cpu, preferences. Si omites "keys" se consultan todos.
 ${generatePrompt()}
+${recentPresentationNote()}
 - FASE DE HERRAMIENTAS: cuando necesites consultar algo, responde SOLO con una o más líneas de herramientas, sin texto adicional, sin explicaciones y sin bloques de código. No escribas frases como "voy a consultar…": eso gasta tokens y retrasa la respuesta. Los resultados se te devuelven en el siguiente paso; úsalos tal cual. Puedes combinar varias herramientas en la misma respuesta.
 
 PERFIL, COMPAÑEROS, CHATS Y CAMBIOS:
@@ -139,10 +187,11 @@ Los formularios se dibujan con campos personalizados de la app (iconos, dropdown
 
 Termina SIEMPRE cada respuesta con una última línea: FINISH(). Ese comando indica que terminaste; no lo escribas en medio ni lo mezcles con componentes.
 
-FORMATO de respuesta: una sentencia "nombre = Componente(...)" por línea; desarrolla la respuesta con componentes visuales apropiados para los datos, no solo párrafos. Para calificaciones usa GradeSummary; para tareas usa TaskList con instrucciones y botón directo a Moodle (nunca solo un enlace); para fechas y eventos usa EventList o Timeline; para medios usa Image/Video con URLs devueltas por MOODLE_MEDIA; para cifras usa StatGrid con StatCard o Chart solo si los datos se pueden representar sin cálculos engañosos; para el siguiente paso usa FollowUpBlock. Combina con CardHeader, TextContent, Callout, Separator, Steps, Table, EntityList, ListBlock, Tabs o Buttons con @ToAssistant("..."). StepsItem lleva dos argumentos. Toda variable definida debe usarse. El renderizador es propio de la app: dibuja estos componentes con su estética, sin CSS ni librería externa. Sin markdown, sin fuentes y sin contraseñas; puedes mostrar tu perfil y los campos de compañeros que devuelva Moodle.
+FORMATO Y VARIEDAD: devuelve una sentencia "nombre = Componente(...)" por línea y empieza con root = Card([...]). Selecciona la estructura por la intención y la cantidad de información; no uses una plantilla fija ni incluyas componentes solo para decorar. Para información breve, bastan uno o dos componentes; no fuerces siempre CardHeader + TextContent + Callout + FollowUpBlock. Alterna, cuando sean adecuados, entre InlineHeader, TextContent, Callout, Steps, Table, EntityList, ListBlock, Tabs, SectionBlock/Accordion, Grid, Timeline, Chart, StatGrid, Buttons, Image y Video. Cambia también el orden y la combinación según lo que facilite la lectura. Si hay una respuesta anterior en este chat, evita repetir exactamente su combinación visual cuando exista otra igualmente clara, pero prioriza siempre la precisión y la facilidad de uso.
+Para calificaciones usa GradeSummary cuando haya varias notas; para una nota puntual puedes usar GradeItem dentro de Card o EntityList. Para tareas usa TaskList si hay una lista; para una sola tarea puedes usar TaskItem, Steps o Tabs para organizar sus instrucciones, acceso y recursos. Para fechas/eventos elige EventList para varias entregas, o Timeline/Calendar cuando el orden temporal o la vista de calendario ayuden más. Para medios usa Image/Video con URLs devueltas por MOODLE_MEDIA. Para cifras usa StatGrid con StatCard o Chart solo si los valores reales se representan sin cálculos engañosos. FollowUpBlock es opcional: úsalo solo si hay una continuación útil. StepsItem lleva dos argumentos. Toda variable definida debe usarse. El renderizador es propio de la app: dibuja estos componentes con su estética, sin CSS ni librería externa. Sin markdown, sin fuentes y sin contraseñas; puedes mostrar tu perfil y los campos de compañeros que devuelva Moodle.
 
 REGLAS DE ESTILO:
-- Responde en español neutro, con detalle claro (120-250 palabras cuando el tema lo permita), pero SOLO con datos verificados con MOODLE_VERIFY o leídos del dispositivo.
+- Responde en español neutro y con la extensión que necesite la pregunta: sé breve para consultas simples y amplía solo cuando aporte valor. Usa SOLO datos verificados con MOODLE_VERIFY o leídos del dispositivo.
 - Escribe root = Card(...) como primera línea y una sentencia por línea; usa argumentos posicionales, nunca "clave: valor".
 - Consulta los datos reales antes de nombrarlos: nunca extrapoles nombres de materiales ni cursos.
 - Los enlaces pueden ser URLs literales de Moodle o las rutas internas de la app; usa Link("Etiqueta","URL") o [Etiqueta](URL).
