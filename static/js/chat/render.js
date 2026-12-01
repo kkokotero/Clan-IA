@@ -428,54 +428,16 @@ export const scrollDown = (instant = false) =>
     }
   });
 export const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-export const STREAM_TAIL = `<span class="stream-ring" aria-hidden="true"></span>`;
 
-/* El stream dibuja el texto ya escrito y los avisos de herramienta como líneas
-   del mismo estilo. Nada se reemplaza: cada paso se añade debajo. */
-const streamViews = new WeakMap();
-const vistaStream = (card) => {
-  let vista = streamViews.get(card);
-  if (!vista) {
-    vista = { partes: [], programa: "", esPrograma: false, ultimoTexto: -1 };
-    streamViews.set(card, vista);
-  }
-  return vista;
-};
-
-const pintarStream = (card, vista, enCurso) => {
-  const partes = vista.partes
-    .map((p, i) => {
-      const cola = enCurso && i === vista.partes.length - 1 ? STREAM_TAIL : "";
-      if (p.tipo === "status")
-        return `<p class="stream-placeholder">${icon(p.icono || "bolt", "sm")}${escapeHTML(p.texto)}…${cola}</p>`;
-      return `<p class="stream-prose">${escapeHTML(p.texto)}${cola}</p>`;
-    })
-    .join("");
-  card.classList.toggle("card-ui", vista.esPrograma);
-  card.innerHTML = `<div class="stream-parts">${partes}</div><div class="ui-render"></div>`;
-  if (vista.esPrograma)
-    renderPartialProgram(card.querySelector(".ui-render"), vista.programa);
-  scrollDown();
-};
-
-/* Mientras llega el texto decidimos si es un programa de componentes o prosa. En el
-   primer caso dibujamos componentes reales con lo que ya viene; en el segundo,
-   mostramos el texto como siempre. Nunca se ve el código fuente del programa. */
 export const PARTIAL_PROGRAM = /(^|\n)\s*[A-Za-z_$][\w$]*\s*=\s*\S/;
-export const PARTIAL_TOOL = /MOODLE_(?:TOOL|OPEN|VERIFY)\s*\(/i;
-export const PARTIAL_VERIFY = /MOODLE_VERIFY\s*\(/i;
-export const PARTIAL_WRITE = /MOODLE_WRITE\s*\(/i;
-export const PARTIAL_CHAT = /CHAT_(?:LIST|READ|WRITE)\s*\(/i;
-export const PARTIAL_DEVICE = /DEVICE_INFO\s*\(/i;
 
-/* `final` repinta la tarjeta con la respuesta definitiva. El bucle de
-   herramientas ya no emite TEXT/TOOL_STATUS parciales (solo la respuesta final
-   se muestra); la rama intermedia se conserva por compatibilidad. */
+/* `final` repinta la tarjeta con la respuesta definitiva. Mientras tanto solo
+   se actualiza el label de espera con la herramienta en curso: ni texto
+   parcial ni marcadores se dibujan en el chat. */
 export function renderStream(partial, card, final = false) {
   const clean = cleanResponse(partial || "");
 
   if (final) {
-    streamViews.delete(card);
     card.classList.remove("is-streaming");
     if (PARTIAL_PROGRAM.test(clean)) {
       card.classList.add("card-ui");
@@ -500,39 +462,14 @@ export function renderStream(partial, card, final = false) {
   }
 
   const raw = String(partial || "");
-  const vista = vistaStream(card);
-
-  if (/^STEP::/.test(raw)) {
-    vista.ultimoTexto = -1;
-    return;
-  }
   if (/^TOOL_STATUS::/.test(raw)) {
     const nombre = raw.replace(/^TOOL_STATUS::\s*/, "").trim();
-    const texto = `Usando ${nombre}`;
-    const ultima = vista.partes[vista.partes.length - 1];
-    if (!ultima || ultima.tipo !== "status" || ultima.texto !== texto)
-      vista.partes.push({ tipo: "status", texto, icono: "bolt" });
-    vista.ultimoTexto = -1;
-    pintarStream(card, vista, true);
-    return;
+    const label = card.querySelector(".thinking-label");
+    if (label)
+      label.innerHTML = `${escapeHTML(`Usando ${nombre}`)}<span class="thinking-ring" aria-hidden="true"></span>`;
+    scrollDown();
   }
-
-  const texto = cleanResponse(raw.replace(/^TEXT::\s?/, "")).trim();
-  if (!texto) return;
-
-  if (PARTIAL_PROGRAM.test(texto)) {
-    vista.esPrograma = true;
-    vista.programa = texto;
-    pintarStream(card, vista, true);
-    return;
-  }
-  if (vista.partes[vista.ultimoTexto]?.tipo === "texto") {
-    vista.partes[vista.ultimoTexto].texto = texto;
-  } else {
-    vista.partes.push({ tipo: "texto", texto });
-    vista.ultimoTexto = vista.partes.length - 1;
-  }
-  pintarStream(card, vista, true);
+  /* STEP y TEXT se ignoran: solo se muestra la respuesta definitiva. */
 }
 
 /* ---------- Render ---------- */

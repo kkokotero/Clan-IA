@@ -5,7 +5,7 @@ import { DEVICE_QUESTION, askAI, cleanResponse, streamAI } from './providers.js'
 import { normalize } from '../core/dom.js';
 import { compactMoodleResult } from '../core/helpers.js';
 import { S, getMoodle } from '../core/state.js';
-import { detect, hasCalls, run, toolForMarker } from './tools/index.js';
+import { TOOLS, detect, hasCalls, run, toolForMarker } from './tools/index.js';
 import { maybe as autoDiscover } from './tools/auto-discover.js';
 import { demand as verifyDemand } from './tools/verify-policy.js';
 
@@ -52,8 +52,8 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
   let cola = Promise.resolve();
 
   /* Primero: ejecutamos cada herramienta en cuanto su llamada queda completa,
-     incluso mientras el modelo sigue escribiendo. Toda esta fase es silenciosa:
-     ni avisos ni texto parcial llegan al chat; solo se pinta la respuesta final. */
+     incluso mientras el modelo sigue escribiendo. Solo se avisa del nombre de
+     la herramienta en curso; ni texto parcial ni marcadores llegan al chat. */
   const ejecutarLlamadas = (llamadas) => {
     for (const [marker, orders] of Object.entries(llamadas)) {
       const tool = toolForMarker(marker);
@@ -62,6 +62,8 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
         const clave = `${marker}::${JSON.stringify(order)}`;
         if (ejecutadas.has(clave)) continue;
         ejecutadas.add(clave);
+        const nombre = TOOLS.find((t) => t.marker === marker)?.nombre || marker;
+        emit(`TOOL_STATUS:: ${nombre}`);
         cola = cola.then(async () => {
           const nota = await run(tool.id, order, ctx);
           if (nota) toolNotes.push(nota);

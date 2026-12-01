@@ -184,11 +184,13 @@ tendría que ser desde un servidor propio o desde una instancia local de OpenCod
   contenido; no inventa cifras para gráficas.
 - La respuesta se elabora **primero con las herramientas** (Moodle, dispositivo, chats, etc.) y
   **solo se muestra la respuesta final**: no se pintan los avisos de herramienta ni el texto escrito
-  durante las consultas, para no gastar tokens ni ralentizar el chat. Internamente se usa
-  `streamGenerateContent` (Gemini) o `stream: true` (OpenRouter), pero la tarjeta permanece en espera
-  hasta que el bucle termina; entonces se dibuja la interfaz definitiva sin mostrar nunca el código
-  `root = Card(...)`. Si el streaming falla, se usa la llamada normal. No hay límite de tiempo: la
-  espera continúa hasta que haya respuesta real.
+  durante las consultas, para no gastar tokens ni ralentizar el chat. Mientras las herramientas
+  trabajan, el aviso «Clan IA está escribiendo» cambia a «Usando <herramienta>» para que se vea la
+  actividad, sin pintar texto intermedio. Internamente se usa `streamGenerateContent` (Gemini) o
+  `stream: true` (OpenRouter), pero la tarjeta permanece en espera hasta que el bucle termina;
+  entonces se dibuja la interfaz definitiva sin mostrar nunca el código `root = Card(...)`. Si el
+  streaming falla, se usa la llamada normal. No hay límite de tiempo: la espera continúa hasta que
+  haya respuesta real.
 - El prompt pide respuestas desarrolladas (120–250 palabras) con varios componentes,
   prohíbe `Sources`/`CardSourceProvider` y **no muestra nombres de documentos, PDFs, bloques de
   fuente ni notas de autonomía** en los mensajes.

@@ -142,6 +142,7 @@ export async function respond(
   }
   let result;
   let streamingNode = null;
+  let finished = false;
   try {
     const settings = getSettings();
     const q = normalize(question);
@@ -169,9 +170,13 @@ export async function respond(
         : appendMessage(streamingNode);
       if (wrap) wrap.classList.add("is-streaming");
       try {
-        /* Las herramientas se ejecutan primero y en silencio: solo se pinta la
-           respuesta definitiva, sin avisos ni texto intermedio. */
-        const text = await runAIWithTools(question, settings);
+        /* Solo se pintan los avisos breves de herramienta en curso; el texto
+           intermedio se descarta y al terminar se dibuja la respuesta final. */
+        const text = await runAIWithTools(question, settings, (partial) => {
+          if (finished) return;
+          const card = wrap.querySelector(".card");
+          if (card) renderStream(partial, card);
+        });
         const complete = cleanResponse(text);
         /*Último repintado con el texto íntegro: si algún fragmento no llegó a
           dibujarse, la tarjeta no se queda cortada antes de finalizar. */
@@ -204,6 +209,7 @@ export async function respond(
   } catch (err) {
     result = aiErrorResult(err, question, getSettings());
   }
+  finished = true;
   hideThinking();
   finishResponse(result, {
     node: node || streamingNode,
