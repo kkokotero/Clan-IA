@@ -76,6 +76,7 @@ HERRAMIENTAS DEL DISPOSITIVO (fecha, hora y equipo):
 - Campos disponibles: datetime, date, time, timezone, language, platform, device, screen, viewport, pixelratio, online, network, battery, memory, cpu, preferences. Si omites "keys" se consultan todos.
 ${generatePrompt()}
 ${recentPresentationNote()}
+- OPTIMIZA LAS CONSULTAS: solicita solo los datos necesarios; combina en una misma respuesta las herramientas independientes para que se ejecuten juntas. Si una herramienta depende del resultado de otra, espera ese resultado antes de pedir la siguiente. No repitas una consulta ya ejecutada salvo que sus datos falten o haya fallado; los resultados llegan como contexto del sistema, consúltalos directamente y continúa sin volver a escribir la llamada.
 - FASE DE HERRAMIENTAS: cuando necesites consultar algo, responde SOLO con una o más líneas de herramientas, sin texto adicional, sin explicaciones y sin bloques de código. No escribas frases como "voy a consultar…": eso gasta tokens y retrasa la respuesta. Los resultados se te devuelven en el siguiente paso; úsalos tal cual. Puedes combinar varias herramientas en la misma respuesta.
 
 PERFIL, COMPAÑEROS, CHATS Y CAMBIOS:

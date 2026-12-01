@@ -12,25 +12,39 @@ import { demand as verifyDemand } from './tools/verify-policy.js';
 const MOODLE_MAX_STEPS = 12;
 const MOODLE_MAX_LOG_ENTRIES = 8;
 const MOODLE_MAX_CONTEXT = 24000;
+const TOOL_CONCURRENCY = 4;
 
-export function buildMoodleToolLog(entries, step) {
-  if (!entries.length) return "";
+function stableKey(value) {
+  if (Array.isArray(value)) return `[${value.map(stableKey).join(',')}]`;
+  if (value && typeof value === 'object')
+    return `{${Object.keys(value)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableKey(value[key])}`)
+      .join(',')}}`;
+  return JSON.stringify(value);
+}
+
+export function buildMoodleToolLog(
+  entries,
+  step,
+  maxContext = MOODLE_MAX_CONTEXT,
+) {
+  if (!entries.length || maxContext < 1) return "";
   const blocks = entries.map(
     (e, i) =>
       `--- Herramienta (${i + 1}) ---\n` +
       `Consulta: ${e.fn}${Object.keys(e.params || {}).length ? ` ${JSON.stringify(e.params)}` : ""}\n` +
       `Resultado: ${compactMoodleResult(e.data)}`,
   );
-  let log = "";
   while (blocks.length) {
-    log =
+    const log =
       "\n\n" +
       blocks.join("\n\n") +
       `\n\nPuedes seguir consultando (paso ${step}/${MOODLE_MAX_STEPS}) o devolver solo el programa final de componentes, sin texto intermedio. Si una consulta falló, corrige los parámetros.`;
-    if (log.length <= MOODLE_MAX_CONTEXT) break;
+    if (log.length <= maxContext) return log;
     blocks.shift();
   }
-  return log;
+  return "";
 }
 
 async function ejecutarConHerramientas(question, settings, onChunk, useStream = true) {
@@ -49,25 +63,64 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
   S.lastMoodleError = "";
   const toolNotes = [];
   const ejecutadas = new Set();
-  let cola = Promise.resolve();
+  const colaHerramientas = [];
+  const pendientes = new Set();
+  let herramientasActivas = 0;
+  let escrituraActiva = false;
+
+  const despacharHerramientas = () => {
+    while (colaHerramientas.length && !escrituraActiva) {
+      const tarea = colaHerramientas[0];
+      const esEscritura = tarea.tool.id.endsWith("-write");
+      if (esEscritura && herramientasActivas > 0) break;
+      if (!esEscritura && herramientasActivas >= TOOL_CONCURRENCY) break;
+      colaHerramientas.shift();
+      herramientasActivas++;
+      escrituraActiva = esEscritura;
+      Promise.resolve()
+        .then(() => run(tarea.tool.id, tarea.order, ctx))
+        .then((nota) => {
+          if (nota) toolNotes[tarea.noteIndex] = nota;
+        })
+        .catch((error) => {
+          toolNotes[tarea.noteIndex] =
+            `La herramienta ${tarea.tool.id} falló: ${error.message || error}`;
+        })
+        .finally(() => {
+          herramientasActivas--;
+          escrituraActiva = false;
+          tarea.resolve();
+          despacharHerramientas();
+        });
+      if (esEscritura) break;
+    }
+  };
+
+  const esperarHerramientas = () => Promise.all([...pendientes]);
 
   /* Primero: ejecutamos cada herramienta en cuanto su llamada queda completa,
-     incluso mientras el modelo sigue escribiendo. Solo se avisa del nombre de
-     la herramienta en curso; ni texto parcial ni marcadores llegan al chat. */
+     incluso mientras el modelo sigue escribiendo. Límite de concurrencia para
+     no saturar Moodle ni el proveedor; el orden del contexto sigue el de llamada. */
   const ejecutarLlamadas = (llamadas) => {
     for (const [marker, orders] of Object.entries(llamadas)) {
       const tool = toolForMarker(marker);
       if (!tool) continue;
       for (const order of orders) {
-        const clave = `${marker}::${JSON.stringify(order)}`;
+        const clave = `${marker}::${stableKey(order)}`;
         if (ejecutadas.has(clave)) continue;
         ejecutadas.add(clave);
         const nombre = TOOLS.find((t) => t.marker === marker)?.nombre || marker;
         emit(`TOOL_STATUS:: ${nombre}`);
-        cola = cola.then(async () => {
-          const nota = await run(tool.id, order, ctx);
-          if (nota) toolNotes.push(nota);
+        let resolve;
+        const pendiente = new Promise((done) => {
+          resolve = done;
         });
+        const noteIndex = toolNotes.length;
+        toolNotes.push("");
+        pendientes.add(pendiente);
+        pendiente.then(() => pendientes.delete(pendiente));
+        colaHerramientas.push({ tool, order, noteIndex, resolve });
+        despacharHerramientas();
       }
     }
   };
@@ -84,7 +137,7 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
   };
 
   let text = await hablar("", 1);
-  await cola;
+  await esperarHerramientas();
 
   for (let step = 1; step <= MOODLE_MAX_STEPS; step++) {
     const termino = /FINISH\s*\(\s*\)/i.test(text);
@@ -104,7 +157,7 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
       if (nota) {
         toolNotes.push(nota);
         text = await hablar("\n\n" + nota, step + 1);
-        await cola;
+        await esperarHerramientas();
         continue;
       }
       break;
@@ -112,21 +165,30 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
 
     /* Sin streaming no hubo fragmentos: ejecutamos aquí las llamadas leídas. */
     ejecutarLlamadas(llamadas);
-    await cola;
+    await esperarHerramientas();
 
     if (ctx.entries.length > MOODLE_MAX_LOG_ENTRIES)
       ctx.entries.splice(0, ctx.entries.length - MOODLE_MAX_LOG_ENTRIES);
-    const registro = buildMoodleToolLog(ctx.entries, step);
-    const notas = toolNotes.length
+    const notasDisponibles = toolNotes.filter(Boolean);
+    const notasCompletas = notasDisponibles.length
       ? "\n\n--- Herramientas ejecutadas (paso " +
         step +
         "/" +
         MOODLE_MAX_STEPS +
         ") ---\n" +
-        toolNotes.slice(-6).join("\n\n")
+        notasDisponibles.slice(-6).join("\n\n")
       : "";
+    const notas =
+      notasCompletas.length > MOODLE_MAX_CONTEXT / 2
+        ? `${notasCompletas.slice(-MOODLE_MAX_CONTEXT / 2)}\n[Resultados anteriores recortados por longitud.]`
+        : notasCompletas;
+    const registro = buildMoodleToolLog(
+      ctx.entries,
+      step,
+      MOODLE_MAX_CONTEXT - notas.length,
+    );
     text = await hablar(registro + notas, step + 1);
-    await cola;
+    await esperarHerramientas();
   }
 
   const final = cleanResponse(text);
