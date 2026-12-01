@@ -147,7 +147,7 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(36, 33, 44, 0.4);
+    background: var(--modal-scrim);
     opacity: 0;
     pointer-events: none;
   }

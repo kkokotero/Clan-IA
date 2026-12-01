@@ -57,7 +57,7 @@
   transition: background-color 0.18s;
 }
 .new-chat:hover {
-  background: #ddcffb;
+  background: var(--primary-container-hover);
 }
 
 .section-label {
@@ -601,19 +601,19 @@
   line-height: 1.5;
 }
 .ui-callout-warning {
-  border-color: #b26a00;
-  background: #fff3e0;
-  color: #7a4700;
+  border-color: var(--warning-border);
+  background: var(--warning-container);
+  color: var(--warning);
 }
 .ui-callout-error {
   border-color: var(--error);
   background: var(--error-container);
-  color: #8e2b26;
+  color: var(--error);
 }
 .ui-callout-success {
   border-color: var(--success);
   background: var(--success-container);
-  color: #1f5d43;
+  color: var(--success);
 }
 .ui-callout-neutral {
   border-color: var(--outline);
@@ -1181,7 +1181,7 @@
   box-shadow: 0 0 0 1px var(--primary);
 }
 .ui-input::placeholder {
-  color: #8a8695;
+  color: var(--on-surface-variant);
 }
 .ui-textarea {
   min-height: 104px;
@@ -1565,7 +1565,7 @@ a.ui-btn {
   color: var(--error);
 }
 .is-error h3 {
-  color: #8e2b26;
+  color: var(--error);
 }
 .is-quota .status-ico {
   background: var(--warning-container);
@@ -1588,7 +1588,7 @@ a.ui-btn {
   color: var(--secondary);
 }
 .is-connection h3 {
-  color: #2c3d80;
+  color: var(--secondary);
 }
 .is-empty .status-ico {
   background: var(--surface-variant);
@@ -1850,7 +1850,7 @@ a.ui-btn {
     box-shadow 0.18s;
 }
 .composer:hover {
-  border-color: #8f89a0;
+  border-color: var(--outline);
 }
 .composer:focus-within {
   border-color: var(--primary);
@@ -1869,7 +1869,7 @@ a.ui-btn {
   line-height: 1.45;
 }
 .composer textarea::placeholder {
-  color: #8a8695;
+  color: var(--on-surface-variant);
 }
 .send {
   width: 48px;
@@ -1889,7 +1889,7 @@ a.ui-btn {
 }
 .send:disabled {
   background: var(--surface-high);
-  color: #a19cae;
+  color: var(--on-surface-variant);
   cursor: not-allowed;
 }
 .disclaimer {

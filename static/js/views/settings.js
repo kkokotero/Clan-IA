@@ -1,3 +1,4 @@
+import '../core/theme.js';
 import { PROVIDERS, askAI, refreshOpenRouterModels } from '../ai/providers.js';
 import { refreshAIStatus, renderHistory } from '../chat/flow.js';
 import { current, load, save } from '../chat/model.js';

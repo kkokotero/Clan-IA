@@ -1,3 +1,4 @@
+import '../core/theme.js';
 import { $, chat } from '../core/dom.js';
 import { S, busy, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId, resetMoodleData, saveMoodle } from '../core/state.js';
 import { moodleLogin } from '../moodle/client.js';
@@ -78,4 +79,3 @@ export function initRegister() {
   });
 }
 initRegister();
-

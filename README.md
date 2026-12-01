@@ -14,6 +14,7 @@ conversación permanece cerrada y las respuestas no se simulan.
 
 La interfaz usa **Material 3 Expressive**: formas asimétricas y muy redondeadas, color tonal,
 tipografía jerárquica y movimiento con curva suave (tokens en `static/styles/tokens.css`).
+Incluye tema oscuro por defecto y tema claro opcional, con preferencia guardada en el navegador.
 
 Las respuestas de la IA se generan en un **lenguaje de componentes propio** y se dibujan con un
 **renderizador propio** (`static/js/chat/components/`) que usa los mismos colores, formas y

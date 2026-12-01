@@ -445,7 +445,7 @@
   z-index: 70;
   display: grid;
   place-items: center;
-  background: rgba(24, 20, 32, 0.45);
+  background: var(--modal-scrim);
 }
 .history-rename[hidden] { display: none; }
 .history-rename-card {

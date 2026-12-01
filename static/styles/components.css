@@ -31,7 +31,7 @@
   color: var(--on-secondary-container);
 }
 .btn-tonal:hover {
-  background: #cdd4f6;
+  background: var(--secondary-container-hover);
 }
 .btn-outlined {
   border-color: var(--outline);
@@ -150,8 +150,8 @@
   margin-top: 10px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #fff3e0;
-  color: #e65100;
+  background: var(--warning-container);
+  color: var(--warning);
   font-size: 0.82rem;
 }
 .pii-warning {
@@ -160,8 +160,8 @@
   gap: 10px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #fce4ec;
-  color: #c62828;
+  background: var(--error-container);
+  color: var(--error);
 }
 .pii-warning b {
   display: block;
@@ -180,7 +180,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(36, 33, 44, 0.4);
+  background: var(--modal-scrim);
   animation: fadeIn 0.18s ease;
 }
 .modal[hidden] {
@@ -537,7 +537,7 @@ div.exp-action:hover, div.exp-contact:hover { background: var(--surface-low); bo
   z-index: 60;
   display: grid;
   align-items: end;
-  background: rgba(24, 20, 32, 0.45);
+  background: var(--modal-scrim);
 }
 .ui-select-sheet[hidden] { display: none; }
 .ui-select-sheet-card {

@@ -1,3 +1,4 @@
+import '../core/theme.js';
 import { MSG_ACTIONS, ask, autoGrow, handleMsgAction, refreshAIStatus, renderChat, renderHistory, saveEdit, updateSend } from '../chat/flow.js';
 import { load, save } from '../chat/model.js';
 import { handleUIAction } from '../chat/render.js';
@@ -284,4 +285,3 @@ const enlaceMoodle = $('#moodleBtnSide');
 if (enlaceMoodle) enlaceMoodle.href = `${getMoodle().base}/my/`;
 initChat();
 initModals();
-

@@ -6,16 +6,93 @@
    ========================================================= */
 :root {
   /* Roles semánticos */
+  color-scheme: dark;
+  --primary: #d0bcff;
+  --on-primary: #381e72;
+  --primary-container: #4f378b;
+  --on-primary-container: #eaddff;
+  --primary-hover: #b69df5;
+  --primary-container-hover: #60449f;
+
+  --secondary: #b9c3ff;
+  --on-secondary: #222f6d;
+  --secondary-container: #39477f;
+  --on-secondary-container: #dfe3ff;
+  --secondary-container-hover: #46558f;
+
+  --tertiary: #d0bcff;
+  --tertiary-container: #392f50;
+  --on-tertiary-container: #eaddff;
+
+  --background: #111318;
+  --surface: #191b22;
+  --surface-variant: #252832;
+  --surface-low: #15171d;
+  --surface-high: #30333d;
+
+  --on-surface: #e4e1e9;
+  --on-surface-variant: #c4c0cc;
+  --outline: #77727f;
+  --outline-variant: #3a3d47;
+
+  --success: #8bd5ad;
+  --success-container: #183a2b;
+  --error: #ffb4ab;
+  --error-container: #5c2524;
+  --error-border: #8e3b37;
+  --warning: #f2bd78;
+  --warning-container: #493316;
+  --warning-border: #805a26;
+
+  --state-hover: rgba(208, 188, 255, 0.12);
+  --modal-scrim: rgba(0, 0, 0, 0.6);
+
+  /* Forma */
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+
+  /* Elevación (sutil) */
+  --e1: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --e2: 0 2px 8px rgba(0, 0, 0, 0.24);
+  --e3: 0 8px 28px rgba(0, 0, 0, 0.34);
+  --e4: 0 16px 44px rgba(0, 0, 0, 0.42);
+
+  /* Material 3 Expressive: formas, movimiento y tipografía */
+  --shape-xs: 8px;
+  --shape-sm: 16px;
+  --shape-md: 28px;
+  --shape-lg: 36px;
+  --shape-xl: 48px;
+  --shape-pill: 999px;
+  --shape-expressive: 20px;
+  --shape-expressive-alt: 20px;
+  --shape-card: 24px;
+  --motion-expressive: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --motion-standard: cubic-bezier(0.2, 0, 0, 1);
+  --fs-display: clamp(2rem, 5vw, 3.25rem);
+  --fs-headline: clamp(1.5rem, 3vw, 2rem);
+  --fs-title: 1.125rem;
+  --fs-label: 0.8125rem;
+  --inverse-surface: #e4e1e9;
+  --inverse-on-surface: #302d36;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
   --primary: #6750a4;
   --on-primary: #ffffff;
   --primary-container: #e9ddff;
   --on-primary-container: #21005d;
   --primary-hover: #5b4596;
+  --primary-container-hover: #ddcffb;
 
   --secondary: #5266b8;
   --on-secondary: #ffffff;
   --secondary-container: #dde2fb;
   --on-secondary-container: #16245f;
+  --secondary-container-hover: #cdd4f6;
 
   --tertiary: #b8a4e8;
   --tertiary-container: #f0e9ff;
@@ -39,37 +116,14 @@
   --error-border: #f3c6c2;
   --warning: #9a5b12;
   --warning-container: #fff0d9;
+  --warning-border: #b26a00;
 
   --state-hover: rgba(103, 80, 164, 0.08);
-
-  /* Forma */
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 24px;
-  --r-xl: 32px;
-
-  /* Elevación (sutil) */
+  --modal-scrim: rgba(36, 33, 44, 0.4);
   --e1: 0 1px 2px rgba(36, 33, 44, 0.06);
   --e2: 0 2px 8px rgba(36, 33, 44, 0.08);
   --e3: 0 8px 28px rgba(36, 33, 44, 0.14);
   --e4: 0 16px 44px rgba(36, 33, 44, 0.18);
-
-  /* Material 3 Expressive: formas, movimiento y tipografía */
-  --shape-xs: 8px;
-  --shape-sm: 16px;
-  --shape-md: 28px;
-  --shape-lg: 36px;
-  --shape-xl: 48px;
-  --shape-pill: 999px;
-  --shape-expressive: 20px;
-  --shape-expressive-alt: 20px;
-  --shape-card: 24px;
-  --motion-expressive: cubic-bezier(0.2, 0.9, 0.25, 1.15);
-  --motion-standard: cubic-bezier(0.2, 0, 0, 1);
-  --fs-display: clamp(2rem, 5vw, 3.25rem);
-  --fs-headline: clamp(1.5rem, 3vw, 2rem);
-  --fs-title: 1.125rem;
-  --fs-label: 0.8125rem;
   --inverse-surface: #322f3b;
   --inverse-on-surface: #f8f7fc;
 }
@@ -99,6 +153,9 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 button {
   font: inherit;
@@ -177,6 +234,38 @@ a {
   font-size: 24px;
 }
 
+.theme-toggle {
+  flex-shrink: 0;
+}
+
+.theme-toggle-floating {
+  position: fixed;
+  z-index: 20;
+  top: 20px;
+  right: 24px;
+  width: auto;
+  padding: 0 14px;
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+  box-shadow: var(--e2);
+}
+.theme-toggle-floating:hover {
+  background: var(--surface-variant);
+}
+@media (max-width: 600px) {
+  .theme-toggle-floating {
+    top: 12px;
+    right: 12px;
+    min-height: 40px;
+    padding: 0 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+}
+
 /* Layout: el lateral se despliega / pliega desde el isotipo */
 .app {
   display: grid;
@@ -203,4 +292,3 @@ a {
 .mobile-topbar {
   display: none;
 }
-
