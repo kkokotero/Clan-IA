@@ -11,10 +11,12 @@ register("InlineHeader", (a) =>
   `<div class="ui-inline-header">${safeIconHTML(a[2])}<b>${richText(a[0])}</b>${a[1] ? `<span>${richText(a[1])}</span>` : ""}</div>`);
 const textKind = (value) =>
   ["small", "large", "small-heavy", "large-heavy"].includes(value) ? value : "default";
-register("TextContent", (a) =>
-  `<p class="ui-text ui-text-${textKind(a[1])}">${safeIconHTML(a[2])}${richText(a[0])}</p>`);
-register("MarkDownRenderer", (a) =>
-  `<p class="ui-text ui-text-${textKind(a[1])}">${safeIconHTML(a[2])}${richText(a[0])}</p>`);
+const textContent = (a) => {
+  const icon = safeIconHTML(a[2]);
+  return `<p class="ui-text ui-text-${textKind(a[1])}${icon ? " ui-text-with-icon" : ""}">${icon ? `<span class="ui-text-icon">${icon}</span>` : ""}<span class="ui-text-body">${richText(a[0])}</span></p>`;
+};
+register("TextContent", textContent);
+register("MarkDownRenderer", textContent);
 register("Callout", (a) => {
   const variant = a[0] === "danger" ? "error" : "neutral";
   return `<div class="ui-callout ui-callout-${escapeHTML(variant)}">${safeIconHTML(a[3], "lg")}<div><b>${richText(a[1])}</b>${a[2] ? `<p>${richText(a[2])}</p>` : ""}</div></div>`;
