@@ -125,7 +125,7 @@ export async function run(order = {}, ctx = {}) {
         due: fecha(status.due),
         cutoff: fecha(status.cutoff),
         overdue: status.overdue,
-        instructions: moodleCleanText(assignment.intro || assignment.instructions || '', 400),
+        instructions: moodleCleanText(assignment.intro || assignment.instructions || '', 4000),
         types: Array.isArray(assignment.submissiontypes)
           ? assignment.submissiontypes.filter(Boolean).join(', ')
           : '',
@@ -167,6 +167,7 @@ export async function run(order = {}, ctx = {}) {
         ? 'No hay trabajos que se puedan confirmar como pendientes. Moodle no permitió verificar algunos estados.'
         : 'No hay trabajos pendientes confirmados en Moodle.';
     S.moodleTasks = tasks;
+    refreshMoodleContext();
     ctx.assignmentQuery = result;
     return `Estado verificado de los trabajos en Moodle:\n${compactMoodleResult(result)}`;
   } catch (error) {

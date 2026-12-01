@@ -85,6 +85,25 @@ export function refreshMoodleContext() {
       "Cursos consultados de Moodle:",
       ...S.moodleCourses.slice(0, 20).map((c) => `- ${c.fullname || c.shortname}`),
     );
+  if (S.moodleTasks.length)
+    lines.push(
+      "Trabajos consultados de Moodle (usa estos datos para preguntas de seguimiento como «ese trabajo»; no infieras instrucciones que no estén aquí):",
+      ...S.moodleTasks.slice(0, 16).map((task) => {
+        const detail = [
+          `- ${task.name} · Curso: ${task.course}`,
+          task.state ? `Estado: ${task.state}` : "",
+          task.due ? `Fecha límite: ${task.due}` : "",
+          task.cutoff ? `Cierre: ${task.cutoff}` : "",
+          task.types ? `Modalidad: ${task.types}` : "",
+          task.instructions ? `Instrucciones literales de Moodle: ${task.instructions}` : "",
+          Array.isArray(task.files) && task.files.length
+            ? `Adjuntos reales: ${task.files.map((file) => `${file.name}${file.mimetype ? ` (${file.mimetype})` : ""}: ${file.url}`).join(" · ")}`
+            : "",
+          task.url ? `Acceso: ${task.url}` : "",
+        ].filter(Boolean);
+        return detail.join(" · ");
+      }),
+    );
   if (S.moodleMaterials.length)
     lines.push(
       "Materiales consultados de Moodle:",

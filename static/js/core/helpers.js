@@ -52,11 +52,11 @@ export function moodleTaskSummary(t) {
   const parts = [`- ${t.name} [trabajo] · ${t.course}`];
   if (t.due) parts.push(`Fecha límite: ${t.due}`);
   const instructions = t.instructions || t.intro;
-  if (instructions) parts.push(`Instrucciones: ${instructions}`);
+  if (instructions) parts.push(`Instrucciones literales de Moodle: ${instructions}`);
   if (t.grade) parts.push(`Nota máxima: ${t.grade}`);
   if (t.types) parts.push(`Modalidad: ${t.types}`);
   if (Array.isArray(t.files) && t.files.length)
-    parts.push(`Archivos adjuntos: ${t.files.map((file) => `${file.name}: ${file.url}`).join(' · ')}`);
+    parts.push(`Adjuntos reales: ${t.files.map((file) => `${file.name}${file.mimetype ? ` (${file.mimetype})` : ''}: ${file.url}`).join(' · ')}`);
   if (t.url) parts.push(`Enlace: ${t.url}`);
   return parts.join(" · ");
 }
