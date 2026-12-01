@@ -4,12 +4,27 @@ import { escapeHTML } from '../../core/dom.js';
 export let uiSeq = 0;
 export const uiId = (prefix) => `${prefix}-${++uiSeq}`;
 
-/* Iconos de Material Symbols: solo nombres seguros, definidos por el modelo. */
+const ICONOS_VALIDOS = new Set(`
+  account_circle analytics arrow_back arrow_forward assignment assignment_turned_in
+  auto_awesome bolt calendar_month calendar_today chat check check_circle
+  chevron_left chevron_right close code content_copy delete description domain
+  download edit error event event_available expand_less expand_more flag groups
+  help help_outline image info key lightbulb link list location_city lock mail
+  menu_book notes open_in_new palette person phone psychology public refresh
+  save schedule school search security send settings star table_chart terminal
+  videocam visibility warning
+`.trim().split(/\s+/));
+const ICONO_FALLBACK = "help_outline";
+
+/* La IA puede inventar ligaduras: solo se dibujan nombres conocidos por la app. */
 export const safeIconHTML = (value, cls = "") => {
   const name = String(value == null ? "" : value).trim();
-  if (!/^[a-z][a-z0-9_]{1,40}$/.test(name)) return "";
+  if (!name) return "";
+  const icon = /^[a-z][a-z0-9_]{1,40}$/.test(name) && ICONOS_VALIDOS.has(name)
+    ? name
+    : ICONO_FALLBACK;
   const classes = String(cls).split(/\s+/).filter((part) => /^[a-z0-9_-]+$/i.test(part));
-  return `<span class="ic${classes.length ? ` ${classes.join(" ")}` : ""}">${name}</span>`;
+  return `<span class="ic${classes.length ? ` ${classes.join(" ")}` : ""}">${icon}</span>`;
 };
 
 export const valText = (v) =>
