@@ -182,12 +182,13 @@ tendría que ser desde un servidor propio o desde una instancia local de OpenCod
   para combinar **tarjetas, encabezados, callouts, separadores, pasos, tablas, listas, entidades,
   pestañas, etiquetas, botones y sugerencias de seguimiento**, eligiendo la vista según el
   contenido; no inventa cifras para gráficas.
-- La respuesta llega **en tiempo real**: se usa `streamGenerateContent` (Gemini) o `stream: true`
-  (OpenRouter). Los fragmentos se dibujan **como interfaz mientras llegan** —tarjetas, encabezados,
-  textos y enlaces aparecen progresivamente— sin mostrar nunca el código `root = Card(...)`. Si aún
-  no hay nada renderizable se ve solo un aviso con el anillo; las consultas internas a Moodle se
-  muestran como «Consultando Moodle». Al terminar se sustituye por la interfaz definitiva. Si el
-  streaming falla, se usa la llamada normal.
+- La respuesta se elabora **primero con las herramientas** (Moodle, dispositivo, chats, etc.) y
+  **solo se muestra la respuesta final**: no se pintan los avisos de herramienta ni el texto escrito
+  durante las consultas, para no gastar tokens ni ralentizar el chat. Internamente se usa
+  `streamGenerateContent` (Gemini) o `stream: true` (OpenRouter), pero la tarjeta permanece en espera
+  hasta que el bucle termina; entonces se dibuja la interfaz definitiva sin mostrar nunca el código
+  `root = Card(...)`. Si el streaming falla, se usa la llamada normal. No hay límite de tiempo: la
+  espera continúa hasta que haya respuesta real.
 - El prompt pide respuestas desarrolladas (120–250 palabras) con varios componentes,
   prohíbe `Sources`/`CardSourceProvider` y **no muestra nombres de documentos, PDFs, bloques de
   fuente ni notas de autonomía** en los mensajes.

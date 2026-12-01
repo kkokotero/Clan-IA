@@ -279,6 +279,17 @@ Gemini y OpenRouter y se documenta la limitación en el README.
 | Eventos y configuración | 1809-2117 | Envío, formularios, pestañas, key y gestión del historial |
 | Arranque | 2191-2196 | `load → render → refreshAIStatus` |
 
+### 3.11 Herramientas primero y respuesta única, sin límite de tiempo
+
+A petición del usuario se retiró la guardia de 90 segundos de `runAIWithTools()`: ya no hay tiempo
+máximo para el modelo ni para las herramientas; la tarjeta espera hasta que llega una respuesta real.
+El bucle también dejó de emitir `TOOL_STATUS::` y `TEXT::` durante la fase de consultas: las
+herramientas se ejecutan primero y en silencio, y el chat pinta únicamente la respuesta definitiva.
+Se eliminó `contenidoPrevio`, que añadía al resultado el texto escrito mientras se consultaba, y el
+prompt ahora pide al modelo que en la fase de herramientas responda solo con llamadas (sin frases
+intermedias) y que al final devuelva únicamente el programa o la respuesta final. Así se evita
+gastar tokens en texto que no se muestra y se reduce el trabajo de renderizado.
+
 ---
 
 ## 4. Arquitectura resultante

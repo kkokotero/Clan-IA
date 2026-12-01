@@ -142,7 +142,6 @@ export async function respond(
   }
   let result;
   let streamingNode = null;
-  let finished = false;
   try {
     const settings = getSettings();
     const q = normalize(question);
@@ -159,6 +158,7 @@ export async function respond(
             response: "",
             short: "",
             html: "",
+            pending: true,
             preamble,
             question,
           },
@@ -169,13 +169,9 @@ export async function respond(
         : appendMessage(streamingNode);
       if (wrap) wrap.classList.add("is-streaming");
       try {
-        /* Los fragmentos van dibujando el texto; si la IA pide consultar Moodle,
-           ejecutamos la herramienta y le devolvemos el resultado antes de pintar. */
-        const text = await runAIWithTools(question, settings, (partial) => {
-          if (finished) return;
-          const card = wrap.querySelector(".card");
-          if (card) renderStream(partial, card);
-        });
+        /* Las herramientas se ejecutan primero y en silencio: solo se pinta la
+           respuesta definitiva, sin avisos ni texto intermedio. */
+        const text = await runAIWithTools(question, settings);
         const complete = cleanResponse(text);
         /*Último repintado con el texto íntegro: si algún fragmento no llegó a
           dibujarse, la tarjeta no se queda cortada antes de finalizar. */
@@ -208,7 +204,6 @@ export async function respond(
   } catch (err) {
     result = aiErrorResult(err, question, getSettings());
   }
-  finished = true;
   hideThinking();
   finishResponse(result, {
     node: node || streamingNode,

@@ -2,11 +2,10 @@
    del modelo, carga solo esos módulos y los ejecuta. No importa ninguna
    herramienta por adelantado. */
 import { DEVICE_QUESTION, askAI, cleanResponse, streamAI } from './providers.js';
-import { stripCalls } from './protocol.js';
 import { normalize } from '../core/dom.js';
 import { compactMoodleResult } from '../core/helpers.js';
 import { S, getMoodle } from '../core/state.js';
-import { MARKERS, TOOLS, detect, hasCalls, run, toolForMarker } from './tools/index.js';
+import { detect, hasCalls, run, toolForMarker } from './tools/index.js';
 import { maybe as autoDiscover } from './tools/auto-discover.js';
 import { demand as verifyDemand } from './tools/verify-policy.js';
 
@@ -27,7 +26,7 @@ export function buildMoodleToolLog(entries, step) {
     log =
       "\n\n" +
       blocks.join("\n\n") +
-      `\n\nPuedes seguir escribiendo y consultando (paso ${step}/${MOODLE_MAX_STEPS}) o devolver el programa final de componentes. Si una consulta falló, corrige los parámetros.`;
+      `\n\nPuedes seguir consultando (paso ${step}/${MOODLE_MAX_STEPS}) o devolver solo el programa final de componentes, sin texto intermedio. Si una consulta falló, corrige los parámetros.`;
     if (log.length <= MOODLE_MAX_CONTEXT) break;
     blocks.shift();
   }
@@ -49,12 +48,12 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
   };
   S.lastMoodleError = "";
   const toolNotes = [];
-  const contenidoPrevio = [];
   const ejecutadas = new Set();
   let cola = Promise.resolve();
 
-  /* Ejecutamos cada herramienta en cuanto su llamada queda completa, incluso
-     mientras el modelo sigue escribiendo. El texto ya mostrado se conserva. */
+  /* Primero: ejecutamos cada herramienta en cuanto su llamada queda completa,
+     incluso mientras el modelo sigue escribiendo. Toda esta fase es silenciosa:
+     ni avisos ni texto parcial llegan al chat; solo se pinta la respuesta final. */
   const ejecutarLlamadas = (llamadas) => {
     for (const [marker, orders] of Object.entries(llamadas)) {
       const tool = toolForMarker(marker);
@@ -63,8 +62,6 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
         const clave = `${marker}::${JSON.stringify(order)}`;
         if (ejecutadas.has(clave)) continue;
         ejecutadas.add(clave);
-        const nombre = TOOLS.find((t) => t.marker === marker)?.nombre || marker;
-        emit(`TOOL_STATUS:: ${nombre}`);
         cola = cola.then(async () => {
           const nota = await run(tool.id, order, ctx);
           if (nota) toolNotes.push(nota);
@@ -75,8 +72,6 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
 
   const alFragmento = (partial) => {
     if (!partial) return; // streamAI usa "" para descartar un modelo caído
-    const visible = stripCalls(cleanResponse(partial), MARKERS).trim();
-    emit(`TEXT:: ${visible}`);
     if (useStream) ejecutarLlamadas(detect(partial));
   };
 
@@ -106,8 +101,6 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
             : null;
       if (nota) {
         toolNotes.push(nota);
-        const escrito = stripCalls(clean, MARKERS).trim();
-        if (escrito) contenidoPrevio.push(escrito);
         text = await hablar("\n\n" + nota, step + 1);
         await cola;
         continue;
@@ -116,8 +109,6 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
     }
 
     /* Sin streaming no hubo fragmentos: ejecutamos aquí las llamadas leídas. */
-    const escrito = stripCalls(clean, MARKERS).trim();
-    if (escrito) contenidoPrevio.push(escrito);
     ejecutarLlamadas(llamadas);
     await cola;
 
@@ -145,28 +136,13 @@ async function ejecutarConHerramientas(question, settings, onChunk, useStream = 
     )
       return "MOODLE_NOT_FOUND";
   }
-  const especial = /^\s*(NO_SE|MOODLE_NOT_FOUND)\s*$/i.test(final);
-  if (contenidoPrevio.length && final && !especial)
-    return [...contenidoPrevio, final].join("\n\n");
+  /* Solo se devuelve la respuesta final: nada del texto escrito durante las
+     consultas se añade al resultado que ve la persona. */
   return text;
 }
 
-/* Guardia: si el proveedor o una herramienta no responde, devolvemos un error
-   en vez de dejar la tarjeta en "Escribiendo" indefinidamente. */
+/* Sin límite de tiempo: el modelo y las herramientas pueden tardar lo que
+   necesiten. La tarjeta se mantiene en espera hasta que haya respuesta real. */
 export async function runAIWithTools(question, settings, onChunk, useStream = true) {
-  let temporizador;
-  const limite = new Promise((_, rechazar) => {
-    temporizador = setTimeout(
-      () => rechazar(new Error("La respuesta tardó demasiado. Inténtalo de nuevo.")),
-      90000,
-    );
-  });
-  try {
-    return await Promise.race([
-      ejecutarConHerramientas(question, settings, onChunk, useStream),
-      limite,
-    ]);
-  } finally {
-    clearTimeout(temporizador);
-  }
+  return ejecutarConHerramientas(question, settings, onChunk, useStream);
 }

@@ -468,8 +468,9 @@ export const PARTIAL_WRITE = /MOODLE_WRITE\s*\(/i;
 export const PARTIAL_CHAT = /CHAT_(?:LIST|READ|WRITE)\s*\(/i;
 export const PARTIAL_DEVICE = /DEVICE_INFO\s*\(/i;
 
-/* `final` repinta la tarjeta con la respuesta definitiva; mientras tanto,
-   TEXT/STEP/TOOL_STATUS se acumulan en el mismo orden en que van ocurriendo. */
+/* `final` repinta la tarjeta con la respuesta definitiva. El bucle de
+   herramientas ya no emite TEXT/TOOL_STATUS parciales (solo la respuesta final
+   se muestra); la rama intermedia se conserva por compatibilidad. */
 export function renderStream(partial, card, final = false) {
   const clean = cleanResponse(partial || "");
 
