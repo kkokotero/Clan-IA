@@ -8,7 +8,7 @@ export const TOOLS = [
     marker: 'MOODLE_TOOL',
     nombre: 'Consultas REST de Moodle',
     descripcion:
-      'Consulta cualquier función de solo lectura del catálogo real. Descubre primero tus cursos con core_enrol_get_users_courses y usa esos ids.',
+      'Consulta funciones de solo lectura del catálogo real, excepto trabajos: para asignaciones usa MOODLE_ASSIGNMENTS, que verifica entregas y cierres. Descubre primero tus cursos con core_enrol_get_users_courses y usa esos ids.',
     ejemplo: 'MOODLE_TOOL({"fn":"core_enrol_get_users_courses","params":{"userid":X}})',
     necesita: 'moodle',
     load: () => import('./moodle-tool.js'),
@@ -28,8 +28,8 @@ export const TOOLS = [
     marker: 'MOODLE_ASSIGNMENTS',
     nombre: 'Todos los trabajos',
     descripcion:
-      'Lista todos los trabajos de tus cursos con nombre, curso, fecha límite, instrucciones y enlace para abrirlos.',
-    ejemplo: 'MOODLE_ASSIGNMENTS({})',
+      'Consulta todos los trabajos y verifica en Moodle cuáles siguen abiertos y cuáles ya se entregaron o cerraron. Usa pending:true para listar solo pendientes confirmados.',
+    ejemplo: 'MOODLE_ASSIGNMENTS({"pending":true})',
     necesita: 'moodle',
     load: () => import('./moodle-assignments.js'),
   },

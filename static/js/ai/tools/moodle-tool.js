@@ -21,6 +21,13 @@ export async function run(order, ctx) {
   const fn = order.fn || order.function || order.name;
   if (!fn) return null;
   const params = sanitizeMoodleParams(fn, order);
+  if (fn === 'mod_assign_get_assignments') {
+    const assignments = await import('./moodle-assignments.js');
+    const pending = /\b(pendiente|pendientes|por entregar)\b/i.test(ctx.question || '');
+    const result = await assignments.run({ pending }, ctx);
+    ctx.entries.push({ fn, params, data: { verifiedAssignments: result } });
+    return null;
+  }
   let data;
   if (!moodleToolAllowed(fn)) {
     data = { error: `Función no disponible o no permitida: ${fn}` };
