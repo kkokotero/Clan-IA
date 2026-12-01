@@ -1,6 +1,6 @@
 import { buildSystemPrompt } from './prompt.js';
 import { load } from '../chat/model.js';
-import { richText, splitProgram } from '../chat/render.js';
+import { isComponentProgram, richText, splitProgram } from '../chat/render.js';
 import { $, chat } from '../core/dom.js';
 import { redactPII } from '../core/privacy.js';
 import { S, busy, conversations, currentId, editingId, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
@@ -326,10 +326,7 @@ export function resultFromText(clean, question) {
   if (/^\s*(NO_SE|MOODLE_NOT_FOUND)\s*$/i.test(clean))
     return { type: "error", question, message: notFound };
   const parsed = splitProgram(clean);
-  const isProgram = parsed.statements.some(({ source }) =>
-    /^\s*(?:[A-Za-z_$][\w$]*\s*\(|[\[{])/.test(source),
-  );
-  if (isProgram) {
+  if (isComponentProgram(parsed)) {
     return { type: "ui", response: clean, intro: parsed.intro };
   }
   /* Respuesta en texto: se muestra con el mismo estilo que el resto del chat */

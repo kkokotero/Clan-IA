@@ -111,7 +111,7 @@ export function closeIndex(src, open, close) {
   return -1;
 }
 export function parseValue(src) {
-  const s = String(src).trim();
+  const s = String(src).trim().replace(/[;,]\s*$/, "");
   if (!s) return null;
   if (s[0] === '"') {
     try {
@@ -181,33 +181,51 @@ function updateNesting(line, state) {
   }
 }
 
+const COMPONENTS = new Set([
+  "Accordion", "AccordionItem", "Button", "Buttons", "Calendar", "CalendarEvent",
+  "Callout", "Card", "CardHeader", "Chart", "ChartData", "Check", "CheckBoxGroup",
+  "Chips", "CodeBlock", "Col", "ConfirmTask", "DayCalendar", "EntityList",
+  "FollowUpBlock", "FollowUpItem", "Form", "FormControl", "Grid", "Image",
+  "InlineHeader", "Input", "Kanban", "KanbanCard", "KanbanColumn", "Link",
+  "LinkButton", "ListBlock", "ListItem", "MarkDownRenderer", "Option",
+  "OptionCards", "RadioGroup", "SectionBlock", "Select", "Separator", "Steps",
+  "StepsItem", "SwitchGroup", "Tab", "Table", "Tag", "TagBlock", "TextArea",
+  "TextCallout", "TextContent", "TextLink", "Timeline", "TimelineItem", "Tabs",
+  "Video", "WeekCalendar",
+]);
+
 export function splitProgram(src) {
   const lines = String(src ?? "").split(/\r?\n/);
   const statements = [];
   const intro = [];
   let current = null;
+  let orphanIndex = 0;
   let state = { stack: [], quote: false, escaped: false };
   const finish = () => {
     if (current) statements.push(current);
     current = null;
     state = { stack: [], quote: false, escaped: false };
   };
-  const begin = (line, match) => {
-    current = { name: match[1], source: match[2], lines: [line] };
-    updateNesting(match[2], state);
+  const begin = (line, name, source, orphan = false) => {
+    current = { name, source, lines: [line], orphan };
+    updateNesting(source, state);
     if (!state.stack.length && !state.quote) finish();
   };
 
   for (const line of lines) {
     const assignment = line.match(/^\s*([A-Za-z_$][\w$]*)\s*=\s*([\s\S]*)$/);
+    const expression = !assignment &&
+      line.match(/^\s*([A-Za-z_$][\w$]*)\s*\(/);
     if (!current) {
-      if (assignment) begin(line, assignment);
+      if (assignment) begin(line, assignment[1], assignment[2]);
+      else if (expression && COMPONENTS.has(expression[1]))
+        begin(line, `__orphan_${++orphanIndex}`, line.trim(), true);
       else if (!/^\s*FINISH\s*\(\s*\)\s*;?\s*$/i.test(line)) intro.push(line);
       continue;
     }
     if (assignment) finish();
     if (!current) {
-      begin(line, assignment);
+      begin(line, assignment[1], assignment[2]);
       continue;
     }
     current.lines.push(line);
@@ -222,8 +240,65 @@ export function splitProgram(src) {
       .join("\n")
       .split(/\r?\n/)
       .map((line) => line.trim())
-      .filter((line) => line && !/^```(?:[\w+-]*)?$/.test(line)),
+      .filter(
+        (line) =>
+          line &&
+          !/^```(?:[\w+-]*)?$/.test(line) &&
+          !/^[\])},]+;?$/.test(line),
+      ),
   };
+}
+
+export function isComponentProgram(parsed) {
+  return parsed.statements.some(({ source }) =>
+    /^\s*(?:[A-Za-z_$][\w$]*\s*\(|[\[{])/.test(source),
+  );
+}
+
+function recoverOrphanComponents(root, parsed, env) {
+  const orphanNodes = parsed.statements
+    .filter((statement) => statement.orphan)
+    .map((statement) => resolveValue(env[statement.name], env))
+    .filter((node) => node && typeof node.type === "string");
+  if (!orphanNodes.length) return root;
+
+  const wrappers = [
+    ["StepsItem", "Steps"],
+    ["FollowUpItem", "FollowUpBlock"],
+    ["ListItem", "ListBlock"],
+    ["Tag", "TagBlock"],
+    ["Tab", "Tabs"],
+    ["AccordionItem", "SectionBlock"],
+    ["Col", "Table"],
+  ];
+  const recovered = [];
+  wrappers.forEach(([itemType, parentType]) => {
+    const items = orphanNodes.filter((node) => node.type === itemType);
+    if (items.length) recovered.push({ type: parentType, args: [items] });
+  });
+  orphanNodes
+    .filter((node) => !wrappers.some(([itemType]) => node.type === itemType))
+    .forEach((node) => recovered.push(node));
+  if (!recovered.length) return root;
+
+  if (root?.type === "Card") {
+    const args = Array.isArray(root.args) ? root.args : [];
+    const children = Array.isArray(args[0]) ? args[0] : args;
+    return { ...root, args: [[...children, ...recovered], ...args.slice(1)] };
+  }
+  return { type: "Card", args: [[root, ...recovered].filter(Boolean)] };
+}
+
+function resolveProgramRoot(parsed, env) {
+  let root = resolveValue(env.root, env);
+  if (!root) {
+    const firstNamedComponent = parsed.statements.find(
+      (statement) => !statement.orphan && statement.name !== "root",
+    );
+    if (firstNamedComponent)
+      root = resolveValue(env[firstNamedComponent.name], env);
+  }
+  return recoverOrphanComponents(root, parsed, env);
 }
 
 export function parseProgram(src) {
@@ -277,10 +352,9 @@ function initializeComponents(mount) {
 export function renderProgramInto(mount, program) {
   if (!mount || typeof program !== "string") return false;
   try {
+    const parsed = splitProgram(program);
     const env = parseProgram(program);
-    let root = resolveValue(env.root, env);
-    if (!root)
-      root = resolveValue(Object.values(env).find(Boolean), env);
+    const root = resolveProgramRoot(parsed, env);
     if (!root) throw new Error("sin root");
     /* El modelo a veces devuelve un componente suelto como raíz (por ejemplo
        solo un Link): lo envolvemos en una Card en vez de perder la respuesta. */
@@ -333,20 +407,12 @@ export function repairProgram(src) {
 export function renderPartialProgram(mount, program) {
   if (!mount || typeof program !== "string") return false;
   try {
-    const env = parseProgram(repairProgram(program));
-    let root = resolveValue(env.root, env);
+    const repaired = repairProgram(program);
+    const parsed = splitProgram(repaired);
+    const env = parseProgram(repaired);
+    let root = resolveProgramRoot(parsed, env);
     if (Array.isArray(root) && root.length)
       root = { type: "Card", args: root };
-    if (!root || !root.type) {
-      for (const key of Object.keys(env)) {
-        if (key === "root") continue;
-        const candidate = resolveValue(env[key], env);
-        if (candidate && candidate.type) {
-          root = candidate;
-          break;
-        }
-      }
-    }
     if (!root || !root.type) return false;
     const card = root.type === "Card" ? root : { type: "Card", args: [root] };
     const html = renderNode(card);
@@ -529,14 +595,11 @@ export function renderStream(partial, card, final = false) {
 
   if (final) {
     card.classList.remove("is-streaming");
-    if (PARTIAL_PROGRAM.test(clean)) {
+    const parsed = splitProgram(clean);
+    if (isComponentProgram(parsed)) {
       card.classList.add("card-ui");
-      const intro = clean
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter((l) => l && !/^[A-Za-z_$][\w$]*\s*=/.test(l));
-      card.innerHTML = `${introHTML(intro)}<div class="ui-render"></div>`;
-      renderPartialProgram(card.querySelector(".ui-render"), clean);
+      card.innerHTML = `${introHTML(parsed.intro)}<div class="ui-render"></div>`;
+      renderProgramInto(card.querySelector(".ui-render"), clean);
       return;
     }
     card.classList.remove("card-ui");
