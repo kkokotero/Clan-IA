@@ -6,6 +6,7 @@ import './forms.js';
 import './media.js';
 import './visual.js';
 import './charts.js';
+import './learning.js';
 
 export { renderNode, renderButtons, renderChildren } from './registry.js';
 export {
