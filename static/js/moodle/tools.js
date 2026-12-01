@@ -5,7 +5,7 @@ import { compactMoodleResult, moodleCleanText, moodleTaskSummary, moodleTaskURL 
 import { askConfirmation } from '../core/modals.js';
 import { S, busy, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
 import { collectMoodleCMIds, collectMoodleURLs, moodleAllModules, moodleAllowedCourseIds, moodleCourseName, moodleDirectURL, moodleEventSummary, moodleFindModule, moodleId, moodleModuleLink, moodleRequest, moodleScalar, rememberMoodleURL } from './client.js';
-import { ingestMoodleResult } from './session.js';
+import { ingestMoodleResult, refreshMoodleContext } from './session.js';
 import { updateHistoryStats } from '../settings/settings.js';
 const findAssignmentTask = (key) => {
   if (key == null || key === '') return null;
@@ -17,6 +17,72 @@ const findAssignmentTask = (key) => {
     (query && normalize(task.name || '').includes(query)),
   ) || null;
 };
+
+function focusAssignment(task) {
+  const index = S.moodleTasks.findIndex((item) => item.id === task.id);
+  if (index > 0) {
+    S.moodleTasks = [
+      task,
+      ...S.moodleTasks.slice(0, index),
+      ...S.moodleTasks.slice(index + 1),
+    ];
+  }
+  refreshMoodleContext();
+}
+
+function mediaType(resource) {
+  const mime = String(resource?.mimetype || resource?.contenttype || '').toLowerCase();
+  const url = String(resource?.fileurl || resource?.url || resource?.urlweb || '');
+  const path = (() => {
+    try {
+      return new URL(url).pathname;
+    } catch {
+      return url;
+    }
+  })();
+  if (mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg|avif)$/i.test(path))
+    return 'imagen';
+  if (
+    mime.startsWith('video/') ||
+    /\.(mp4|webm|ogg|mov|m4v)$/i.test(path) ||
+    /(^|\.)((www|m)\.)?(youtube\.com|youtu\.be|vimeo\.com)$/i.test(
+      (() => {
+        try {
+          return new URL(url).hostname;
+        } catch {
+          return '';
+        }
+      })(),
+    )
+  )
+    return 'video';
+  return '';
+}
+
+function mediaFrom(value, depth = 0, output = []) {
+  if (depth > 8 || output.length >= 30 || value == null) return output;
+  if (Array.isArray(value)) {
+    value.slice(0, 100).forEach((item) => mediaFrom(item, depth + 1, output));
+    return output;
+  }
+  if (typeof value !== 'object') return output;
+  const type = mediaType(value);
+  const rawURL = value.fileurl || value.url || value.urlweb || value.viewurl;
+  const url = rawURL ? moodleDirectURL(rawURL) : '';
+  if (type && url) {
+    const name = String(value.filename || value.name || value.title || value.displayname || 'Recurso multimedia').trim();
+    if (!output.some((item) => item.url === url))
+      output.push({ name, type, url });
+  }
+  Object.values(value).slice(0, 60).forEach((item) => mediaFrom(item, depth + 1, output));
+  return output;
+}
+
+function formatMediaResources(resources) {
+  return resources.length
+    ? resources.map((item) => `- ${item.name} (${item.type}): ${item.url}`).join('\n')
+    : '';
+}
 
 export function moodleVerifyIndex() {
   const items = [];
@@ -283,6 +349,7 @@ export async function moodleOpenURL(raw) {
         ? findAssignmentTask(ids.id)
         : null;
       if (task) {
+        focusAssignment(task);
         detail = `Detalle del trabajo:\n${moodleTaskSummary({ ...task, url: moodleTaskURL(task) })}`;
         if (task.courseid) {
           try {
@@ -296,9 +363,31 @@ export async function moodleOpenURL(raw) {
             const module = moodleAllModules().find(
               (item) => Number(item.id) === Number(task.cmid),
             );
+            const taskMedia = [
+              ...mediaFrom(task.files || []),
+              ...mediaFrom(module ? [module, module.contents || []] : []),
+            ];
+            const courseMedia = moodleAllModules()
+              .filter((item) => Number(item.courseid) === Number(task.courseid))
+              .filter((item) => Number(item.id) !== Number(task.cmid))
+              .flatMap((item) => mediaFrom(item))
+              .filter(
+                (resource, index, list) =>
+                  !taskMedia.some((taskResource) => taskResource.url === resource.url) &&
+                  list.findIndex((candidate) => candidate.url === resource.url) === index,
+              )
+              .slice(0, 12);
             detail += module
-              ? `\nContenido y recursos asociados:\n${compactMoodleResult(module)}`
-              : '\nMoodle no devolvió una sección con recursos para esta actividad.';
+              ? `\nActividad encontrada en la sección: ${module.sectionname || 'sin sección indicada'}.`
+              : '\nLa consulta del curso no identificó el módulo de esta actividad.';
+            const taskMediaText = formatMediaResources(taskMedia);
+            const courseMediaText = formatMediaResources(courseMedia);
+            detail += taskMediaText
+              ? `\nArchivos multimedia adjuntos o incluidos en esta actividad:\n${taskMediaText}`
+              : '\nNo se encontraron archivos de imagen o video adjuntos directamente a esta actividad.';
+            detail += courseMediaText
+              ? `\nOtros recursos de imagen o video encontrados en el mismo curso (no confirmados como parte de esta actividad):\n${courseMediaText}`
+              : '\nNo se detectaron otros recursos de imagen o video en el contenido consultado de este curso.';
           } catch (error) {
             detail += `\nNo se pudieron cargar recursos adicionales del curso: ${error.message || error}`;
           }

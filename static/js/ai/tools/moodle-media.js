@@ -13,6 +13,24 @@ const extension = (url) =>
   (String(url).match(/\.(png|jpe?g|gif|webp|svg|mp4|webm|ogg|mov)(\?|$)/i) || [])[1] || "";
 const normalizar = (value) => String(value || '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+const canonicalURL = (value) => {
+  try {
+    const url = new URL(value);
+    url.searchParams.delete('token');
+    return url.href;
+  } catch {
+    return '';
+  }
+};
+const isVideoHost = (value) => {
+  try {
+    return /(^|\.)((www|m)\.)?(youtube\.com|youtu\.be|vimeo\.com)$/i.test(
+      new URL(value).hostname,
+    );
+  } catch {
+    return false;
+  }
+};
 
 export async function run(order, ctx) {
   await ensureMoodleSession().catch(() => {});
@@ -20,6 +38,14 @@ export async function run(order, ctx) {
   if (!buscado) return 'Indica una URL de Moodle o el nombre de un archivo.';
   let url = moodleDirectURL(buscado);
   let mimetype = '';
+  const recursos = [
+    ...S.moodleMaterials,
+    ...S.moodleTasks.flatMap((task) => Array.isArray(task.files) ? task.files : []),
+  ];
+  const recursoDirecto = url
+    ? recursos.find((item) => canonicalURL(item.url || item.fileurl) === canonicalURL(url))
+    : null;
+  if (recursoDirecto) mimetype = recursoDirecto.mimetype || recursoDirecto.contenttype || '';
   if (!url && !moodleSafeURL(buscado)) {
     const query = normalizar(buscado);
     const materiales = S.moodleMaterials
@@ -44,7 +70,7 @@ export async function run(order, ctx) {
   }
   if (!url) return `No encontré «${buscado}» entre los archivos de Moodle consultados.`;
   const ext = extension(url);
-  const tipo = /^(mp4|webm|ogg|mov)$/i.test(ext) || /^video\//i.test(mimetype)
+  const tipo = /^(mp4|webm|ogg|mov)$/i.test(ext) || /^video\//i.test(mimetype) || isVideoHost(url)
     ? 'vídeo'
     : /^(png|jpe?g|gif|webp|svg)$/i.test(ext) || /^image\//i.test(mimetype)
       ? 'imagen'

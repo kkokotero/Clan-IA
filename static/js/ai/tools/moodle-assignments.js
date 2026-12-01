@@ -1,5 +1,5 @@
 /* Trabajos reales de Moodle, contrastados con fecha de cierre y entrega. */
-import { compactMoodleResult, moodleCleanText, moodleTaskURL } from '../../core/helpers.js';
+import { compactMoodleResult, moodleTaskURL } from '../../core/helpers.js';
 import { S } from '../../core/state.js';
 import { collectMoodleURLs, moodleDirectURL, moodleIdsParam, moodleRequest } from '../../moodle/client.js';
 import { classifyAssignment } from '../../moodle/assignment-status.js';
@@ -40,6 +40,25 @@ function fecha(timestamp) {
     dateStyle: 'medium',
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }).format(new Date(timestamp));
+}
+
+function instruccionesTrabajo(value) {
+  return String(value || '')
+    .replace(/<\s*br\s*\/?\s*>/gi, '\n')
+    .replace(/<\s*li\b[^>]*>/gi, '• ')
+    .replace(/<\s*\/\s*(p|div|h[1-6]|li|ul|ol|table|tr)\s*>/gi, '\n')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, 12000);
 }
 
 function archivosTrabajo(assignment) {
@@ -125,7 +144,7 @@ export async function run(order = {}, ctx = {}) {
         due: fecha(status.due),
         cutoff: fecha(status.cutoff),
         overdue: status.overdue,
-        instructions: moodleCleanText(assignment.intro || assignment.instructions || '', 4000),
+        instructions: instruccionesTrabajo(assignment.intro || assignment.instructions || ''),
         types: Array.isArray(assignment.submissiontypes)
           ? assignment.submissiontypes.filter(Boolean).join(', ')
           : '',

@@ -80,15 +80,10 @@ export function refreshMoodleContext() {
   const lines = [S.moodleProfileContext].filter(Boolean);
   if (S.lastMoodleError)
     lines.push(`Último error al conectar con Moodle: ${S.lastMoodleError}`);
-  if (S.moodleCourses.length)
-    lines.push(
-      "Cursos consultados de Moodle:",
-      ...S.moodleCourses.slice(0, 20).map((c) => `- ${c.fullname || c.shortname}`),
-    );
   if (S.moodleTasks.length)
     lines.push(
       "Trabajos consultados de Moodle (usa estos datos para preguntas de seguimiento como «ese trabajo»; no infieras instrucciones que no estén aquí):",
-      ...S.moodleTasks.slice(0, 16).map((task) => {
+      ...S.moodleTasks.slice(0, 8).map((task) => {
         const detail = [
           `- ${task.name} · Curso: ${task.course}`,
           task.state ? `Estado: ${task.state}` : "",
@@ -103,6 +98,11 @@ export function refreshMoodleContext() {
         ].filter(Boolean);
         return detail.join(" · ");
       }),
+    );
+  if (S.moodleCourses.length)
+    lines.push(
+      "Cursos consultados de Moodle:",
+      ...S.moodleCourses.slice(0, 20).map((c) => `- ${c.fullname || c.shortname}`),
     );
   if (S.moodleMaterials.length)
     lines.push(
