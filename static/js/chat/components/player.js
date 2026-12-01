@@ -25,7 +25,9 @@ export function initPlayers(root = document) {
           },
         });
         return;
-      } catch (e) {}
+      } catch (error) {
+        console.warn("No se pudo iniciar Plyr; se conserva el control de vídeo alternativo.", error);
+      }
     }
     /* Sin Plyr: fallback con el reproductor del servicio. */
     if (nodo.dataset.plyrProvider) {

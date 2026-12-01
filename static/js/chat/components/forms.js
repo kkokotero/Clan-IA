@@ -11,12 +11,18 @@ import {
   valText,
 } from './primitives.js';
 
+const argsOf = (node) => (Array.isArray(node?.args) ? node.args : []);
+const requiredAttr = (rules) => (rules?.required === true ? " required" : "");
+
 register("Form", (a) =>
   `<form class="ui-form form-expressive" data-ui-form="${escapeHTML(valText(a[0]))}">${renderChildren(a[2])}${renderButtons(a[1], true)}</form>`);
 register("FormControl", (a) => {
   const id = uiId("ui-field");
-  if (a[1] && typeof a[1] === "object") a[1].__uiIcon = a[3];
-  const input = renderNode(a[1])
+  const control =
+    a[1] && typeof a[1] === "object" && !Array.isArray(a[1])
+      ? { ...a[1], __uiIcon: a[3] }
+      : a[1];
+  const input = renderNode(control)
     .replace("<input ", `<input id="${id}" `)
     .replace("<textarea ", `<textarea id="${id}" `)
     .replace("<select ", `<select id="${id}" `);
@@ -24,29 +30,32 @@ register("FormControl", (a) => {
 });
 register("Input", (a, node) => {
   const rules = a[3] && typeof a[3] === "object" ? a[3] : {};
-  const tipo = valText(a[2]) || "text";
+  const tipoSolicitado = valText(a[2]);
+  const tipo = ["text", "email", "number", "password"].includes(tipoSolicitado)
+    ? tipoSolicitado
+    : "text";
   const ico = safeIconHTML(node?.__uiIcon || a[4] || "edit");
   const toggle = tipo === "password"
     ? `<button class="ui-input-action" type="button" data-toggle-pwd aria-label="Mostrar contraseña" aria-pressed="false"><span class="ic sm">visibility</span></button>`
     : "";
   const valor = a[5] == null ? "" : valText(a[5]);
-  return `<span class="ui-input-wrap">${ico}<input class="ui-input" type="${escapeHTML(tipo)}" name="${escapeHTML(valText(a[0]))}" placeholder="${escapeHTML(valText(a[1]))}" value="${escapeHTML(valor)}"${rules.required ? " required" : ""}>${toggle}</span>`;
+  return `<span class="ui-input-wrap">${ico}<input class="ui-input" type="${tipo}" name="${escapeHTML(valText(a[0]))}" placeholder="${escapeHTML(valText(a[1]))}" value="${escapeHTML(valor)}"${requiredAttr(rules)}>${toggle}</span>`;
 });
 register("TextArea", (a, node) => {
   const rules = a[3] && typeof a[3] === "object" ? a[3] : {};
   const ico = safeIconHTML(node?.__uiIcon || a[4] || "notes");
   const valor = a[5] == null ? "" : valText(a[5]);
-  return `<span class="ui-input-wrap ui-input-wrap-top">${ico}<textarea class="ui-input ui-textarea" name="${escapeHTML(valText(a[0]))}" placeholder="${escapeHTML(valText(a[1]))}" rows="${Number(a[2]) || 3}"${rules.required ? " required" : ""}>${escapeHTML(valor)}</textarea></span>`;
+  const rows = Number.isFinite(Number(a[2])) ? Math.floor(Math.min(20, Math.max(1, Number(a[2])))) : 3;
+  return `<span class="ui-input-wrap ui-input-wrap-top">${ico}<textarea class="ui-input ui-textarea" name="${escapeHTML(valText(a[0]))}" placeholder="${escapeHTML(valText(a[1]))}" rows="${rows}"${requiredAttr(rules)}>${escapeHTML(valor)}</textarea></span>`;
 });
 register("Select", (a, node) => {
   const placeholder = valText(a[2]) || "Elige una opción";
   const opciones = asArray(a[1])
-    .map(
-      (it) => {
-        const v = valText(it?.args?.[0]);
-        return `<option value="${escapeHTML(v)}"${v && v === valText(a[4]) ? " selected" : ""}>${escapeHTML(valText(it?.args?.[1]))}</option>`;
-      },
-    )
+    .map((it) => {
+      const option = argsOf(it);
+      const v = valText(option[0]);
+      return v ? `<option value="${escapeHTML(v)}"${v === valText(a[4]) ? " selected" : ""}>${escapeHTML(valText(option[1]))}</option>` : "";
+    })
     .join("");
   return `<span class="ui-select-custom" data-search="false">
     <button type="button" class="ui-select-trigger" aria-haspopup="listbox" aria-expanded="false">
@@ -122,8 +131,11 @@ register("TextLink", (a) => {
 });
 register("FollowUpBlock", (a) =>
   `<div class="ui-follow"><span>Preguntas relacionadas</span>${asArray(a[0])
-    .map(
-      (it) =>
-        `<button type="button" class="ui-follow-item" data-toassistant="${escapeHTML(valText(it?.args?.[0]))}">${safeIconHTML(it?.args?.[1])}${escapeHTML(valText(it?.args?.[0]))}</button>`,
-    )
+    .map((it) => {
+      const values = argsOf(it);
+      const question = valText(values[0] ?? it);
+      return question
+        ? `<button type="button" class="ui-follow-item" data-toassistant="${escapeHTML(question)}">${safeIconHTML(values[1])}${escapeHTML(question)}</button>`
+        : "";
+    })
     .join("")}</div>`);

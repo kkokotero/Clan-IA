@@ -10,7 +10,7 @@ register("Chart", (a) => {
   const titulo = valText(a[2]) || "";
   const datos = asArray(a[1]).map((d) => ({
     etiqueta: valText(d?.args?.[0]),
-    valor: Number(d?.args?.[1]) || 0,
+    valor: Number.isFinite(Number(d?.args?.[1])) ? Number(d.args[1]) : 0,
   }));
   const config = {
     type: tipo,
@@ -40,15 +40,18 @@ register("Chart", (a) => {
 export function initCharts(root = document) {
   root.querySelectorAll("[data-chart]").forEach((holder) => {
     if (holder.dataset.ready) return;
-    holder.dataset.ready = "1";
     if (typeof window.Chart !== "function") return;
+    let cfg;
     try {
-      let cfg;
-      try { cfg = JSON.parse(holder.dataset.chart); } catch (e) { return; }
+      cfg = JSON.parse(holder.dataset.chart);
+      if (!cfg || !Array.isArray(cfg.data?.datasets)) throw new TypeError("Configuración de gráfico inválida.");
       const canvas = document.createElement("canvas");
-      holder.replaceChildren(canvas);
       new window.Chart(canvas, cfg);
+      holder.replaceChildren(canvas);
       holder.classList.add("listo");
-    } catch (e) {}
+      holder.dataset.ready = "1";
+    } catch (error) {
+      console.warn("No se pudo inicializar el gráfico; se conserva su resumen textual.", error);
+    }
   });
 }

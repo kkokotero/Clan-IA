@@ -60,8 +60,8 @@ export function programToText(program) {
 /* --- Intérprete mínimo del lenguaje de componentes --- */
 export function splitArgs(src) {
   const out = [];
-  let depth = 0,
-    quote = false,
+  const stack = [];
+  let quote = "",
     esc = false,
     start = 0;
   for (let i = 0; i < src.length; i++) {
@@ -69,16 +69,18 @@ export function splitArgs(src) {
     if (quote) {
       if (esc) esc = false;
       else if (c === "\\") esc = true;
-      else if (c === '"') quote = false;
+      else if (c === quote) quote = "";
       continue;
     }
-    if (c === '"') {
-      quote = true;
+    if (c === '"' || c === "'") {
+      quote = c;
       continue;
     }
-    if ("[({".includes(c)) depth++;
-    else if (")]}".includes(c)) depth--;
-    else if (c === "," && depth === 0) {
+    if ("[({".includes(c)) stack.push(c);
+    else if (")]}".includes(c)) {
+      const expected = c === ")" ? "(" : c === "]" ? "[" : "{";
+      if (stack[stack.length - 1] === expected) stack.pop();
+    } else if (c === "," && stack.length === 0) {
       out.push(src.slice(start, i).trim());
       start = i + 1;
     }
@@ -89,18 +91,18 @@ export function splitArgs(src) {
 }
 export function closeIndex(src, open, close) {
   let depth = 0,
-    quote = false,
+    quote = "",
     esc = false;
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (quote) {
       if (esc) esc = false;
       else if (c === "\\") esc = true;
-      else if (c === '"') quote = false;
+      else if (c === quote) quote = "";
       continue;
     }
-    if (c === '"') {
-      quote = true;
+    if (c === '"' || c === "'") {
+      quote = c;
       continue;
     }
     if (c === open) depth++;
@@ -115,8 +117,16 @@ export function parseValue(src) {
     try {
       return JSON.parse(s);
     } catch (e) {
-      return s.slice(1, -1);
+      return s.slice(1, s.endsWith('"') ? -1 : undefined);
     }
+  }
+  if (s[0] === "'") {
+    const body = s.slice(1, s.endsWith("'") ? -1 : undefined);
+    return body
+      .replace(/\\(['\\])/g, "$1")
+      .replace(/\\n/g, "\n")
+      .replace(/\\r/g, "\r")
+      .replace(/\\t/g, "\t");
   }
   if (s[0] === "[") {
     const end = closeIndex(s, "[", "]");
@@ -124,7 +134,7 @@ export function parseValue(src) {
   }
   if (s[0] === "{") {
     const end = closeIndex(s, "{", "}");
-    const obj = {};
+    const obj = Object.create(null);
     splitArgs(s.slice(1, end < 0 ? s.length : end)).forEach((pair) => {
       const m = pair.match(
         /^(?:"([^"]+)"|([A-Za-z_$][\w$]*))\s*:\s*([\s\S]+)$/,
@@ -134,12 +144,17 @@ export function parseValue(src) {
     return obj;
   }
   if (s[0] === "@") {
-    const m = s.slice(1).match(/^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)\)$/);
-    return m
-      ? { __step: m[1], args: splitArgs(m[2]).map(parseValue) }
+    const body = s.slice(1);
+    const complete = body.match(/^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)\)$/);
+    const incomplete = body.match(/^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)$/);
+    const match = complete || incomplete;
+    return match
+      ? { __step: match[1], args: splitArgs(match[2]).map(parseValue) }
       : { __step: s.slice(1), args: [] };
   }
-  const call = s.match(/^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)\)$/);
+  const completeCall = s.match(/^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)\)$/);
+  const incompleteCall = s.match(/^([A-Za-z_$][\w$]*)\s*\(([\s\S]*)$/);
+  const call = completeCall || incompleteCall;
   if (call)
     return { __call: call[1], args: splitArgs(call[2]).map(parseValue) };
   if (s === "true") return true;
@@ -148,11 +163,73 @@ export function parseValue(src) {
   if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s);
   return { __ref: s };
 }
+
+function updateNesting(line, state) {
+  for (const c of line) {
+    if (state.quote) {
+      if (state.escaped) state.escaped = false;
+      else if (c === "\\") state.escaped = true;
+      else if (c === state.quote) state.quote = "";
+      continue;
+    }
+    if (c === '"' || c === "'") state.quote = c;
+    else if ("[({".includes(c)) state.stack.push(c);
+    else if (")]}".includes(c)) {
+      const expected = c === ")" ? "(" : c === "]" ? "[" : "{";
+      if (state.stack[state.stack.length - 1] === expected) state.stack.pop();
+    }
+  }
+}
+
+export function splitProgram(src) {
+  const lines = String(src ?? "").split(/\r?\n/);
+  const statements = [];
+  const intro = [];
+  let current = null;
+  let state = { stack: [], quote: false, escaped: false };
+  const finish = () => {
+    if (current) statements.push(current);
+    current = null;
+    state = { stack: [], quote: false, escaped: false };
+  };
+  const begin = (line, match) => {
+    current = { name: match[1], source: match[2], lines: [line] };
+    updateNesting(match[2], state);
+    if (!state.stack.length && !state.quote) finish();
+  };
+
+  for (const line of lines) {
+    const assignment = line.match(/^\s*([A-Za-z_$][\w$]*)\s*=\s*([\s\S]*)$/);
+    if (!current) {
+      if (assignment) begin(line, assignment);
+      else if (!/^\s*FINISH\s*\(\s*\)\s*;?\s*$/i.test(line)) intro.push(line);
+      continue;
+    }
+    if (assignment) finish();
+    if (!current) {
+      begin(line, assignment);
+      continue;
+    }
+    current.lines.push(line);
+    current.source += `\n${line}`;
+    updateNesting(line, state);
+    if (!state.stack.length && !state.quote) finish();
+  }
+  finish();
+  return {
+    statements,
+    intro: intro
+      .join("\n")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !/^```(?:[\w+-]*)?$/.test(line)),
+  };
+}
+
 export function parseProgram(src) {
-  const env = {};
-  src.split(/\r?\n/).forEach((line) => {
-    const m = line.trim().match(/^([A-Za-z_$][\w$]*)\s*=\s*([\s\S]+)$/);
-    if (m) env[m[1]] = parseValue(m[2]);
+  const env = Object.create(null);
+  splitProgram(src).statements.forEach(({ name, source }) => {
+    env[name] = parseValue(source);
   });
   return env;
 }
@@ -166,14 +243,14 @@ export function resolveValue(v, env, seen = new Set()) {
     if (v.__call)
       return {
         type: v.__call,
-        args: v.args.map((x) => resolveValue(x, env, seen)),
+        args: asArray(v.args).map((x) => resolveValue(x, env, seen)),
       };
     if (v.__step)
       return {
         step: v.__step,
-        args: v.args.map((x) => resolveValue(x, env, seen)),
+        args: asArray(v.args).map((x) => resolveValue(x, env, seen)),
       };
-    const out = {};
+    const out = Object.create(null);
     Object.entries(v).forEach(([k, x]) => {
       out[k] = resolveValue(x, env, seen);
     });
@@ -181,22 +258,38 @@ export function resolveValue(v, env, seen = new Set()) {
   }
   return v;
 }
+
+function initializeComponents(mount) {
+  [
+    ["dropdowns", initDropdowns],
+    ["vídeos", initPlayers],
+    ["gráficos", initCharts],
+    ["calendarios", initCalendars],
+  ].forEach(([name, initialize]) => {
+    try {
+      initialize(mount);
+    } catch (error) {
+      console.warn(`No se pudieron inicializar los componentes de ${name}.`, error);
+    }
+  });
+}
+
 export function renderProgramInto(mount, program) {
   if (!mount || typeof program !== "string") return false;
   try {
     const env = parseProgram(program);
-    const root = resolveValue(env.root, env);
+    let root = resolveValue(env.root, env);
+    if (!root)
+      root = resolveValue(Object.values(env).find(Boolean), env);
     if (!root) throw new Error("sin root");
     /* El modelo a veces devuelve un componente suelto como raíz (por ejemplo
        solo un Link): lo envolvemos en una Card en vez de perder la respuesta. */
     const card = root.type === "Card" ? root : { type: "Card", args: [root] };
     mount.innerHTML = renderNode(card);
-    initDropdowns(mount);
-    initPlayers(mount);
-    initCharts(mount);
-    initCalendars(mount);
+    initializeComponents(mount);
     return true;
   } catch (err) {
+    console.warn("No se pudo interpretar el programa de componentes.", err);
     mount.innerHTML = `<p class="ui-fallback">${escapeHTML(programToText(program) || "No se pudo mostrar la interfaz.")}</p>`;
     return false;
   }
@@ -207,7 +300,7 @@ export function renderProgramInto(mount, program) {
    respuesta definitiva. Así se dibujan componentes reales desde el primer
    fragmento, sin mostrar el código fuente del lenguaje. */
 export function repairProgram(src) {
-  let quote = false,
+  let quote = "",
     esc = false;
   const stack = [];
   for (let i = 0; i < src.length; i++) {
@@ -215,11 +308,11 @@ export function repairProgram(src) {
     if (quote) {
       if (esc) esc = false;
       else if (c === "\\") esc = true;
-      else if (c === '"') quote = false;
+      else if (c === quote) quote = "";
       continue;
     }
-    if (c === '"') {
-      quote = true;
+    if (c === '"' || c === "'") {
+      quote = c;
       continue;
     }
     if ("[({".includes(c)) stack.push(c);
@@ -230,7 +323,7 @@ export function repairProgram(src) {
     }
   }
   let out = src;
-  if (quote) out += '"';
+  if (quote) out += quote;
   while (stack.length) {
     const c = stack.pop();
     out += c === "(" ? ")" : c === "[" ? "]" : "}";
@@ -259,10 +352,7 @@ export function renderPartialProgram(mount, program) {
     const html = renderNode(card);
     if (!html) return false;
     mount.innerHTML = html;
-    initDropdowns(mount);
-    initPlayers(mount);
-    initCharts(mount);
-    initCalendars(mount);
+    initializeComponents(mount);
     return true;
   } catch (err) {
     return false;

@@ -8,11 +8,12 @@ export const uiId = (prefix) => `${prefix}-${++uiSeq}`;
 export const safeIconHTML = (value, cls = "") => {
   const name = String(value == null ? "" : value).trim();
   if (!/^[a-z][a-z0-9_]{1,40}$/.test(name)) return "";
-  return `<span class="ic ${cls}">${name}</span>`;
+  const classes = String(cls).split(/\s+/).filter((part) => /^[a-z0-9_-]+$/i.test(part));
+  return `<span class="ic${classes.length ? ` ${classes.join(" ")}` : ""}">${name}</span>`;
 };
 
 export const valText = (v) =>
-  v == null ? "" : typeof v === "object" ? "" : String(v);
+  v == null || typeof v === "object" || typeof v === "function" ? "" : String(v);
 export const asArray = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]);
 
 /* Enlaces del texto: http(s), www. o rutas internas de la app. */
@@ -28,6 +29,14 @@ export const normalizeHref = (raw) => {
   if (/^https?:\/\//i.test(s)) return s;
   if (/^www\./i.test(s)) return `https://${s}`;
   if (/^\/(?!\/)/.test(s)) return s;
+  if (/^\.\.?\//.test(s)) {
+    try {
+      const url = new URL(s, globalThis.location?.href || "https://local.invalid/");
+      return `${url.pathname}${url.search}${url.hash}`;
+    } catch {
+      return null;
+    }
+  }
   return null;
 };
 export const anchorHTML = (label, href) =>

@@ -16,11 +16,11 @@ register("TextContent", (a) =>
 register("MarkDownRenderer", (a) =>
   `<p class="ui-text ui-text-${textKind(a[1])}">${safeIconHTML(a[2])}${richText(a[0])}</p>`);
 register("Callout", (a) => {
-  const variant = a[0] === "danger" ? "error" : a[0] || "neutral";
+  const variant = a[0] === "danger" ? "error" : "neutral";
   return `<div class="ui-callout ui-callout-${escapeHTML(variant)}">${safeIconHTML(a[3], "lg")}<div><b>${richText(a[1])}</b>${a[2] ? `<p>${richText(a[2])}</p>` : ""}</div></div>`;
 });
 register("TextCallout", (a) => {
-  const variant = a[0] === "danger" ? "error" : a[0] || "neutral";
+  const variant = a[0] === "danger" ? "error" : "neutral";
   return `<div class="ui-callout ui-callout-${escapeHTML(variant)}">${safeIconHTML(a[3], "lg")}<div><b>${richText(a[1])}</b>${a[2] ? `<p>${richText(a[2])}</p>` : ""}</div></div>`;
 });
 register("Separator", () => "<hr class=\"ui-sep\">");

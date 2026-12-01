@@ -15,7 +15,12 @@ register("Image", (a) => {
 
 /* Vídeo: usa Plyr como motor de controles y visualización. */
 const embedInfo = (src) => {
-  const url = new URL(src);
+  let url;
+  try {
+    url = new URL(src, globalThis.location?.href || "https://local.invalid/");
+  } catch {
+    return null;
+  }
   const host = url.hostname.replace(/^www\./, "");
   let provider, id;
   if (host === "youtube.com" || host === "m.youtube.com") {
@@ -34,7 +39,8 @@ const embedInfo = (src) => {
     provider = "vimeo";
     id = url.pathname.slice(1).split("/")[0];
   }
-  return id ? { provider, id } : null;
+  const validId = provider === "youtube" ? /^[\w-]{6,}$/.test(id || "") : /^\d+$/.test(id || "");
+  return validId ? { provider, id } : null;
 };
 
 register("Video", (a) => {

@@ -7,6 +7,15 @@ import { register } from './registry.js';
 const DIAS = ["L", "M", "M", "J", "V", "S", "D"];
 const HORAS = Array.from({ length: 14 }, (_, i) => i + 7);
 const fechaClave = (v) => String(valText(v) || "").slice(0, 10);
+const fechaLocal = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const fechaValida = (value) => {
+  const match = valText(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return null;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  return fechaLocal(date) === value ? date : null;
+};
+const fechaHoy = () => fechaLocal(new Date());
 const eventosDe = (args) =>
   asArray(args).map((e) => ({
     fecha: fechaClave(e?.args?.[0]),
@@ -40,8 +49,15 @@ function nombreMes(anio, mes) {
 register("Calendar", (a) => {
   const m = /^(\d{4})-(\d{1,2})/.exec(valText(a[0]));
   const hoy = new Date();
-  const anio = m ? Number(m[1]) : hoy.getFullYear();
-  const mes = m ? Number(m[2]) - 1 : hoy.getMonth();
+  const anioSolicitado = m ? Number(m[1]) : hoy.getFullYear();
+  const mesSolicitado = m ? Number(m[2]) : hoy.getMonth() + 1;
+  const mesValido = m && mesSolicitado >= 1 && mesSolicitado <= 12;
+  const anio = mesValido && anioSolicitado >= 100 && anioSolicitado <= 9999
+    ? anioSolicitado
+    : hoy.getFullYear();
+  const mes = mesValido && anioSolicitado >= 100 && anioSolicitado <= 9999
+    ? mesSolicitado - 1
+    : hoy.getMonth();
   const eventos = eventosDe(a[1]);
   return `<div class="ui-calendar" data-cal anio="${anio}" mes="${mes}" eventos="${escapeHTML(JSON.stringify(eventos))}">
     <div class="ui-cal-head">
@@ -70,7 +86,12 @@ export function initCalendars(root = document) {
       holder.dataset.mes = String(mes);
       titulo.textContent = nombreMes(anio, mes);
       let eventos = [];
-      try { eventos = JSON.parse(holder.dataset.eventos || "[]"); } catch (e) {}
+      try {
+        const parsed = JSON.parse(holder.dataset.eventos || "[]");
+        eventos = Array.isArray(parsed) ? parsed : [];
+      } catch (error) {
+        console.warn("No se pudieron leer los eventos del calendario.", error);
+      }
       grid.innerHTML = rejilla(anio, mes, eventos);
     };
     holder.querySelector("[data-cal-prev]")?.addEventListener("click", () => mover(-1));
@@ -115,19 +136,18 @@ const eventosConHora = (args) =>
   });
 
 register("WeekCalendar", (a) => {
-  const base = valText(a[0]) || new Date().toISOString().slice(0, 10);
-  const inicio = new Date(`${base}T00:00:00`);
+  const inicio = fechaValida(a[0]) || fechaValida(fechaHoy());
   inicio.setDate(inicio.getDate() - ((inicio.getDay() + 6) % 7));
   const fechas = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(inicio);
     d.setDate(inicio.getDate() + i);
-    return d.toISOString().slice(0, 10);
+    return fechaLocal(d);
   });
   return `<div class="ui-semana"><div class="ui-cal-head"><b>Semana del ${escapeHTML(fechas[0])}</b></div>${horasGrid(fechas, eventosConHora(a[1]))}</div>`;
 });
 
 register("DayCalendar", (a) => {
-  const fecha = valText(a[0]) || new Date().toISOString().slice(0, 10);
+  const fecha = fechaLocal(fechaValida(a[0]) || fechaValida(fechaHoy()));
   return `<div class="ui-semana"><div class="ui-cal-head"><b>${escapeHTML(fecha)}</b></div>${horasGrid([fecha], eventosConHora(a[1]))}</div>`;
 });
 

@@ -1,6 +1,6 @@
 import { buildSystemPrompt } from './prompt.js';
 import { load } from '../chat/model.js';
-import { richText } from '../chat/render.js';
+import { richText, splitProgram } from '../chat/render.js';
 import { $, chat } from '../core/dom.js';
 import { redactPII } from '../core/privacy.js';
 import { S, busy, conversations, currentId, editingId, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
@@ -325,14 +325,12 @@ export function resultFromText(clean, question) {
     "No encontré esa información en tu Moodle con los datos disponibles. Prueba a pedirla con otro nombre o consulta tus cursos y materiales.";
   if (/^\s*(NO_SE|MOODLE_NOT_FOUND)\s*$/i.test(clean))
     return { type: "error", question, message: notFound };
-  const isProgram = /(^|\n)\s*[A-Za-z_$][\w$]*\s*=\s*[A-Za-z_$]/.test(clean);
+  const parsed = splitProgram(clean);
+  const isProgram = parsed.statements.some(({ source }) =>
+    /^\s*(?:[A-Za-z_$][\w$]*\s*\(|[\[{])/.test(source),
+  );
   if (isProgram) {
-    /* El texto escrito antes de las herramientas se conserva sobre la UI. */
-    const intro = clean
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter((l) => l && !/^[A-Za-z_$][\w$]*\s*=/.test(l));
-    return { type: "ui", response: clean, intro };
+    return { type: "ui", response: clean, intro: parsed.intro };
   }
   /* Respuesta en texto: se muestra con el mismo estilo que el resto del chat */
   const lines = clean
