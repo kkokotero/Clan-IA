@@ -2,14 +2,12 @@
 	import type { LayoutProps } from './$types';
 
 	import Header from '#lib/components/Header.svelte';
-	
-	import favicon from '#lib/images/favicon.svg';
 
 	let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
-	<link rel="icon" type="image/svg+xml" href={favicon} />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 	<title>Clan IA</title>
 </svelte:head>
 
