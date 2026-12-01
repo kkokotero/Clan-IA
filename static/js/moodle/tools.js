@@ -4,7 +4,7 @@ import { $, app, chat, normalize } from '../core/dom.js';
 import { compactMoodleResult, moodleCleanText, moodleTaskSummary, moodleTaskURL } from '../core/helpers.js';
 import { askConfirmation } from '../core/modals.js';
 import { S, busy, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
-import { collectMoodleCMIds, collectMoodleURLs, moodleAllModules, moodleAllowedCourseIds, moodleCourseName, moodleDirectURL, moodleEventSummary, moodleFindModule, moodleId, moodleModuleLink, moodleRequest, moodleScalar, rememberMoodleURL } from './client.js';
+import { collectMoodleCMIds, collectMoodleURLs, moodleAllModules, moodleAllowedCourseIds, moodleCourseName, moodleDirectURL, moodleEventSummary, moodleFindModule, moodleId, moodleIdsParam, moodleModuleLink, moodleRequest, moodleScalar, moodleToolAllowed, rememberMoodleURL } from './client.js';
 import { ingestMoodleResult, refreshMoodleContext } from './session.js';
 import { updateHistoryStats } from '../settings/settings.js';
 const findAssignmentTask = (key) => {
@@ -78,9 +78,152 @@ function mediaFrom(value, depth = 0, output = []) {
   return output;
 }
 
+function pageMediaURL(raw, files) {
+  const value = String(raw || '').trim();
+  if (!value) return '';
+  let resolved = value;
+  if (value.includes('@@PLUGINFILE@@')) {
+    let relativePath;
+    try {
+      relativePath = decodeURIComponent(
+        value.split('@@PLUGINFILE@@').pop().split(/[?#]/)[0],
+      ).replace(/^\/+/, '');
+    } catch {
+      return '';
+    }
+    const file = files.find((item) => {
+      const path = `${String(item.filepath || '').replace(/^\/+|\/+$/g, '')}/${String(item.filename || '')}`
+        .replace(/^\/+/, '');
+      return path === relativePath || path.endsWith(`/${relativePath}`);
+    });
+    if (!file?.fileurl) return '';
+    resolved = file.fileurl;
+  }
+  try {
+    const url = new URL(resolved, getMoodle().base);
+    if (!/^https?:$/.test(url.protocol)) return '';
+    const hostAllowed =
+      url.origin === new URL(getMoodle().base).origin ||
+      /(^|\.)((www|m)\.)?(youtube\.com|youtu\.be|vimeo\.com)$/i.test(url.hostname);
+    return hostAllowed ? moodleDirectURL(url.href) || '' : '';
+  } catch {
+    return '';
+  }
+}
+
+function pageMediaFrom(page) {
+  if (typeof DOMParser === 'undefined') return [];
+  const html = String(page?.content || '');
+  if (!html) return [];
+  const document = new DOMParser().parseFromString(html, 'text/html');
+  const files = Array.isArray(page.contentfiles) ? page.contentfiles : [];
+  const pageName = moodleCleanText(page.name || 'Página del curso', 120);
+  const output = [];
+  const add = (element, raw, forceImage = false) => {
+    const url = pageMediaURL(raw, files);
+    if (!url) return;
+    const mime = element.getAttribute('type') || element.getAttribute('data-mimetype') || '';
+    const type = forceImage ? 'imagen' : mediaType({ url, mimetype: mime });
+    if (!type || output.some((item) => item.url === url)) return;
+    const name =
+      element.getAttribute('alt') ||
+      element.getAttribute('title') ||
+      element.textContent?.trim() ||
+      url.split('/').pop()?.split(/[?#]/)[0] ||
+      'Recurso multimedia';
+    output.push({
+      name: moodleCleanText(name, 120),
+      type,
+      url,
+      mimetype: mime,
+      source: `página «${pageName}»`,
+      pageName,
+    });
+  };
+  document.querySelectorAll('img[src]').forEach((element) =>
+    add(element, element.getAttribute('src'), true),
+  );
+  document.querySelectorAll('video[src], source[src]').forEach((element) =>
+    add(element, element.getAttribute('src')),
+  );
+  document.querySelectorAll('video[poster]').forEach((element) =>
+    add(element, element.getAttribute('poster'), true),
+  );
+  document.querySelectorAll('iframe[src]').forEach((element) => {
+    const raw = element.getAttribute('src');
+    if (isMediaHost(raw)) add(element, raw);
+  });
+  document.querySelectorAll('a[href]').forEach((element) => add(element, element.getAttribute('href')));
+  return output;
+}
+
+function isMediaHost(raw) {
+  try {
+    return /(^|\.)((www|m)\.)?(youtube\.com|youtu\.be|vimeo\.com)$/i.test(
+      new URL(raw, getMoodle().base).hostname,
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function loadCoursePageMedia(courseid) {
+  const fn = 'mod_page_get_pages_by_courses';
+  if (!moodleToolAllowed(fn))
+    return { resources: [], note: 'Moodle no expone la lectura de páginas del curso en esta conexión.' };
+  const data = await moodleRequest(fn, moodleIdsParam([courseid], 'courseids'));
+  const pages = Array.isArray(data) ? data : Array.isArray(data?.pages) ? data.pages : [];
+  const resources = [];
+  let matchedPages = 0;
+  pages.forEach((page) => {
+    if (Number(page.course) !== Number(courseid)) return;
+    const module = moodleAllModules().find(
+      (item) =>
+        Number(item.courseid) === Number(courseid) &&
+        item.modname === 'page' &&
+        (Number(item.id) === Number(page.cmid) ||
+          Number(item.instance) === Number(page.id)),
+    );
+    if (!module) return;
+    matchedPages++;
+    pageMediaFrom(page).forEach((resource) => {
+      if (!resources.some((item) => item.url === resource.url))
+        resources.push({ ...resource, moduleId: Number(module.id) });
+      if (
+        !S.moodleMaterials.some(
+          (material) => material.url === resource.url && material.kind === 'recurso de página',
+        )
+      )
+        S.moodleMaterials.push({
+          kind: 'recurso de página',
+          title: resource.name,
+          courseId: Number(courseid),
+          course: moodleCourseName(courseid),
+          filename: resource.name,
+          mimetype: resource.mimetype,
+          url: resource.url,
+          detail: `Recurso de la página «${resource.pageName}»; no es un adjunto directo de una tarea.`,
+        });
+    });
+  });
+  refreshMoodleContext();
+  return {
+    resources,
+    note:
+      matchedPages < pages.length
+        ? 'Moodle devolvió páginas, pero no fue posible vincular todas con los módulos del curso consultados.'
+        : '',
+  };
+}
+
 function formatMediaResources(resources) {
   return resources.length
-    ? resources.map((item) => `- ${item.name} (${item.type}): ${item.url}`).join('\n')
+    ? resources
+        .map(
+          (item) =>
+            `- ${item.name} (${item.type}${item.source ? `; ${item.source}` : ''}): ${item.url}`,
+        )
+        .join('\n')
     : '';
 }
 
@@ -367,10 +510,22 @@ export async function moodleOpenURL(raw) {
               ...mediaFrom(task.files || []),
               ...mediaFrom(module ? [module, module.contents || []] : []),
             ];
-            const courseMedia = moodleAllModules()
-              .filter((item) => Number(item.courseid) === Number(task.courseid))
-              .filter((item) => Number(item.id) !== Number(task.cmid))
-              .flatMap((item) => mediaFrom(item))
+            let pageMedia = [];
+            let pageMediaNote = '';
+            try {
+              const result = await loadCoursePageMedia(task.courseid);
+              pageMedia = result.resources;
+              pageMediaNote = result.note;
+            } catch (error) {
+              pageMediaNote = `No se pudieron leer las páginas del curso: ${error.message || error}`;
+            }
+            const courseMedia = [
+              ...moodleAllModules()
+                .filter((item) => Number(item.courseid) === Number(task.courseid))
+                .filter((item) => Number(item.id) !== Number(task.cmid))
+                .flatMap((item) => mediaFrom(item)),
+              ...pageMedia,
+            ]
               .filter(
                 (resource, index, list) =>
                   !taskMedia.some((taskResource) => taskResource.url === resource.url) &&
@@ -385,9 +540,13 @@ export async function moodleOpenURL(raw) {
             detail += taskMediaText
               ? `\nArchivos multimedia adjuntos o incluidos en esta actividad:\n${taskMediaText}`
               : '\nNo se encontraron archivos de imagen o video adjuntos directamente a esta actividad.';
-            detail += courseMediaText
-              ? `\nOtros recursos de imagen o video encontrados en el mismo curso (no confirmados como parte de esta actividad):\n${courseMediaText}`
-              : '\nNo se detectaron otros recursos de imagen o video en el contenido consultado de este curso.';
+            if (courseMediaText)
+              detail += `\nOtros recursos de imagen o video encontrados en el mismo curso (no confirmados como parte de esta actividad):\n${courseMediaText}`;
+            else if (pageMediaNote)
+              detail += `\nNo pude confirmar si hay otros recursos multimedia en páginas del curso. ${pageMediaNote}`;
+            else
+              detail += '\nNo se detectaron otros recursos de imagen o video en el contenido consultado de este curso.';
+            if (courseMediaText && pageMediaNote) detail += `\n${pageMediaNote}`;
           } catch (error) {
             detail += `\nNo se pudieron cargar recursos adicionales del curso: ${error.message || error}`;
           }
@@ -398,6 +557,24 @@ export async function moodleOpenURL(raw) {
           : "No hay una actividad con ese id entre los materiales descubiertos.";
         const link = moodleModuleLink(mod);
         if (link) detail += `\nEnlace directo: ${link}`;
+        if (mod?.modname === 'page' && mod.courseid) {
+          try {
+            const result = await loadCoursePageMedia(mod.courseid);
+            const pageResources = result.resources.filter(
+              (resource) => Number(resource.moduleId) === Number(mod.id),
+            );
+            const formatted = formatMediaResources(pageResources);
+            if (formatted)
+              detail += `\nRecursos encontrados dentro de esta página del curso (no son adjuntos de una tarea):\n${formatted}`;
+            else if (result.note)
+              detail += `\nNo pude inspeccionar el contenido multimedia de esta página. ${result.note}`;
+            else
+              detail += '\nNo se detectaron imágenes o videos en el contenido de esta página.';
+            if (formatted && result.note) detail += `\n${result.note}`;
+          } catch (error) {
+            detail += `\nNo se pudo leer el contenido multimedia de esta página: ${error.message || error}`;
+          }
+        }
       }
     } else if (/\/pluginfile\.php/i.test(u.pathname)) {
       detail = `Archivo: ${moodleDirectURL(safe)}`;

@@ -76,9 +76,9 @@ export function moodleDirectURL(raw) {
   const safe = moodleSafeURL(raw);
   if (!safe) return null;
   const { token, base } = getMoodle();
-  if (!token || !safe.startsWith(base)) return safe;
   try {
     const u = new URL(safe);
+    if (!token || u.origin !== new URL(base).origin) return safe;
     if (/\/pluginfile\.php(?:\/|$)/i.test(u.pathname))
       u.searchParams.set("token", token);
     return u.href;

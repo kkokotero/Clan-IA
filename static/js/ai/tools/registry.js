@@ -38,7 +38,7 @@ export const TOOLS = [
     marker: 'MOODLE_MEDIA',
     nombre: 'Imágenes y vídeos de Moodle',
     descripcion:
-      'Busca archivos de Moodle ya consultados por URL o nombre de adjunto y devuelve una URL segura para mostrarlos con Image(...) o Video(...).',
+      'Busca imágenes y vídeos consultados en adjuntos, módulos o dentro del HTML de páginas del curso, por URL o nombre, y devuelve una URL segura para mostrarlos con Image(...) o Video(...). Conserva la procedencia; un recurso de página no es un adjunto de tarea.',
     ejemplo: 'MOODLE_MEDIA({"name":"nombre del archivo"})',
     necesita: 'moodle',
     load: () => import('./moodle-media.js'),
@@ -48,7 +48,7 @@ export const TOOLS = [
     marker: 'MOODLE_OPEN',
     nombre: 'Abrir enlaces de Moodle',
     descripcion:
-      'Abre enlaces o actividades verificadas de Moodle por url, nombre o cmid; para trabajos incluye instrucciones y recursos del curso.',
+      'Abre enlaces o actividades verificadas de Moodle por url, nombre o cmid; para trabajos incluye instrucciones, adjuntos y recursos de páginas del curso consultables.',
     ejemplo: 'MOODLE_OPEN({"url":"https://..."})',
     necesita: 'moodle',
     load: () => import('./moodle-open.js'),

@@ -91,9 +91,13 @@ la pantalla de inicio.
   con enlaces `pluginfile.php?...&token=...` que abren en pestaña nueva.
 - **Navegación por URLs de Moodle:** la IA "abre" los enlaces reales que aparecen en los datos:
   `MOODLE_OPEN({"url":"https://moodle.riwi.io/course/view.php?id=7"})`. Al abrir un enlace de curso
-  consulta sus secciones; al abrir una actividad resuelve el material; al abrir un `pluginfile.php`
-  obtiene el enlace directo. También puede abrir por `name` o `cmid`. Las URLs ajenas al sitio se
-  rechazan.
+  consulta sus secciones; al abrir una página de curso también lee su HTML y busca imágenes, videos,
+  posters e iframes mediante `mod_page_get_pages_by_courses` cuando Moodle expone esa función. Al
+  abrir otra actividad resuelve el material y sus recursos relacionados; al abrir un `pluginfile.php`
+  obtiene el enlace directo. Los recursos encontrados dentro de una página se identifican como
+  materiales del curso, no como adjuntos de una tarea. Si Moodle no permite leer el HTML, la app lo
+  informa en vez de concluir que no hay medios. También puede abrir por `name` o `cmid`. Las URLs
+  ajenas al sitio se rechazan.
 - **Consultas REST libres:** con `MOODLE_TOOL({"fn":"...","params":{...}})` el modelo consulta
   cualquier función de **solo lectura** del catálogo real que expone el sitio (cursos, tareas,
   calificaciones, foros…), sin una lista fija de comandos. La app valida los parámetros (`userid`
