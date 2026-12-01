@@ -1,7 +1,7 @@
 /* Trabajos reales de Moodle, contrastados con fecha de cierre y entrega. */
-import { compactMoodleResult, moodleCleanText } from '../../core/helpers.js';
+import { compactMoodleResult, moodleCleanText, moodleTaskURL } from '../../core/helpers.js';
 import { S } from '../../core/state.js';
-import { moodleIdsParam, moodleRequest } from '../../moodle/client.js';
+import { collectMoodleURLs, moodleDirectURL, moodleIdsParam, moodleRequest } from '../../moodle/client.js';
 import { classifyAssignment } from '../../moodle/assignment-status.js';
 import {
   ensureMoodleSession,
@@ -42,6 +42,24 @@ function fecha(timestamp) {
   }).format(new Date(timestamp));
 }
 
+function archivosTrabajo(assignment) {
+  const files = [
+    ...(Array.isArray(assignment.introattachments) ? assignment.introattachments : []),
+    ...(Array.isArray(assignment.attachments) ? assignment.attachments : []),
+  ];
+  const unique = new Map();
+  files.forEach((file) => {
+    const url = moodleDirectURL(file?.fileurl || file?.url || '');
+    const name = String(file?.filename || file?.name || '').trim();
+    if (url && name) unique.set(url, {
+      name,
+      url,
+      mimetype: String(file?.mimetype || file?.contenttype || ''),
+    });
+  });
+  return [...unique.values()];
+}
+
 async function consultaEstado(assignment, now, statusAvailable) {
   const knownClosed = classifyAssignment(assignment, null, now);
   if (knownClosed.state === 'closed') return knownClosed;
@@ -75,11 +93,13 @@ export async function run(order = {}, ctx = {}) {
       'mod_assign_get_assignments',
       moodleIdsParam(ids, 'courseids'),
     );
+    collectMoodleURLs(data);
 
     const assignments = (Array.isArray(data?.courses) ? data.courses : [])
       .flatMap((course) =>
         (Array.isArray(course?.assignments) ? course.assignments : []).map((assignment) => ({
           ...assignment,
+          courseid: Number(course.id) || Number(assignment.courseid) || 0,
           course: String(course.fullname || course.shortname || `Curso ${course.id}`),
         })),
       )
@@ -97,6 +117,8 @@ export async function run(order = {}, ctx = {}) {
       const status = statuses[index];
       return {
         id: Number(assignment.id) || 0,
+        cmid: Number(assignment.cmid) || 0,
+        courseid: Number(assignment.courseid) || 0,
         name: String(assignment.name || 'Trabajo sin nombre'),
         course: assignment.course,
         state: status.state,
@@ -104,7 +126,11 @@ export async function run(order = {}, ctx = {}) {
         cutoff: fecha(status.cutoff),
         overdue: status.overdue,
         instructions: moodleCleanText(assignment.intro || assignment.instructions || '', 400),
-        url: String(assignment.url || ''),
+        types: Array.isArray(assignment.submissiontypes)
+          ? assignment.submissiontypes.filter(Boolean).join(', ')
+          : '',
+        files: archivosTrabajo(assignment),
+        url: moodleTaskURL(assignment),
       };
     });
     const pending = tasks.filter((task) => task.state === 'pending');
@@ -140,6 +166,7 @@ export async function run(order = {}, ctx = {}) {
       result.mensaje = counts.sinVerificar
         ? 'No hay trabajos que se puedan confirmar como pendientes. Moodle no permitió verificar algunos estados.'
         : 'No hay trabajos pendientes confirmados en Moodle.';
+    S.moodleTasks = tasks;
     ctx.assignmentQuery = result;
     return `Estado verificado de los trabajos en Moodle:\n${compactMoodleResult(result)}`;
   } catch (error) {

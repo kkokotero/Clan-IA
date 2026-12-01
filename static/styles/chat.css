@@ -891,6 +891,108 @@
   color: var(--on-surface-variant);
   font-size: 0.875rem;
 }
+.ui-task-list {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--shape-expressive);
+  background: linear-gradient(145deg, var(--surface-low), var(--surface));
+}
+.ui-task-items {
+  display: grid;
+  gap: 10px;
+}
+.ui-task-item {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--shape-sm);
+  background: var(--surface);
+  box-shadow: var(--e1);
+}
+.ui-task-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.ui-task-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.ui-task-heading {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  padding-top: 2px;
+}
+.ui-task-heading b {
+  font-size: 0.94rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ui-task-heading > span {
+  color: var(--on-surface-variant);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.ui-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  color: var(--on-surface-variant);
+  font-size: 0.78rem;
+}
+.ui-task-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ui-task-meta > span:first-child {
+  color: var(--warning);
+  font-weight: 600;
+}
+.ui-task-instructions {
+  padding: 11px 12px;
+  border-left: 3px solid var(--primary);
+  border-radius: 0 var(--shape-xs) var(--shape-xs) 0;
+  background: var(--surface-low);
+  color: var(--on-surface-variant);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.ui-task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ui-task-actions .ui-btn {
+  min-height: 40px;
+  font-size: 0.82rem;
+}
+.ui-task-status-pending {
+  background: var(--warning-container);
+  color: var(--warning);
+}
+.ui-task-status-danger {
+  background: var(--error-container);
+  color: var(--error);
+}
+.ui-task-status-success {
+  background: var(--success-container);
+  color: var(--success);
+}
 .ui-stat-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));

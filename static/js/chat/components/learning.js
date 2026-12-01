@@ -31,6 +31,18 @@ const eventStatus = (value) => {
       : 'neutral';
   return { label: status, kind };
 };
+const taskStatus = (value) => {
+  const status = valText(value).trim();
+  const normalized = status.toLocaleLowerCase('es');
+  const kind = /pendient|unverified|sin verificar/.test(normalized)
+    ? 'pending'
+    : /entregad|submitted|complet/.test(normalized)
+      ? 'success'
+      : /cerrad|vencid|reprob|no disponible|unavailable/.test(normalized)
+        ? 'danger'
+        : 'neutral';
+  return { label: status, kind };
+};
 
 register('GradeItem', (a) => {
   const course = valText(a[0]);
@@ -112,6 +124,49 @@ register('EventList', (a) => {
   </section>`;
 });
 
+register('TaskItem', (a) => {
+  const title = valText(a[0]);
+  const course = valText(a[1]);
+  const due = valText(a[2]);
+  const status = taskStatus(a[3]);
+  const instructions = valText(a[4]);
+  const modality = valText(a[5]);
+  const url = normalizeTaskURL(a[6]);
+  const action = actionText(a[7]);
+
+  return `<article class="ui-task-item">
+    <div class="ui-task-top">
+      <span class="ui-task-icon">${safeIconHTML('assignment', 'lg')}</span>
+      <div class="ui-task-heading">
+        <b>${escapeHTML(title)}</b>
+        ${course ? `<span>${escapeHTML(course)}</span>` : ''}
+      </div>
+      ${status.label ? `<span class="ui-event-status ui-task-status-${status.kind}">${escapeHTML(status.label)}</span>` : ''}
+    </div>
+    ${due || modality ? `<div class="ui-task-meta">${due ? `<span>${safeIconHTML('calendar_today')}${escapeHTML(due)}</span>` : ''}${modality ? `<span>${safeIconHTML('description')}${escapeHTML(modality)}</span>` : ''}</div>` : ''}
+    ${instructions ? `<p class="ui-task-instructions">${escapeHTML(instructions)}</p>` : ''}
+    <div class="ui-task-actions">
+      ${url ? `<a class="ui-btn ui-btn-primary ui-task-open" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${safeIconHTML('open_in_new')}Abrir trabajo en Moodle</a>` : ''}
+      ${action ? `<button type="button" class="ui-btn ui-btn-secondary" data-toassistant="${escapeHTML(action)}">${safeIconHTML(url ? 'psychology' : 'open_in_new')}${url ? 'Ver más detalles' : 'Consultar acceso en Moodle'}</button>` : ''}
+    </div>
+  </article>`;
+});
+
+register('TaskList', (a) => {
+  const title = valText(a[0]) || 'Trabajos y tareas';
+  const subtitle = valText(a[1]);
+  const tasks = asArray(a[2]).filter((item) => item?.type === 'TaskItem');
+  return `<section class="ui-task-list" aria-label="${escapeHTML(title)}">
+    <header class="ui-event-heading">
+      <span class="ui-event-heading-icon">${safeIconHTML('assignment', 'lg')}</span>
+      <div><h3>${escapeHTML(title)}</h3>${subtitle ? `<p>${escapeHTML(subtitle)}</p>` : ''}</div>
+    </header>
+    ${tasks.length
+      ? `<div class="ui-task-items">${renderChildren(tasks)}</div>`
+      : '<p class="ui-event-empty">No hay trabajos consultados para mostrar.</p>'}
+  </section>`;
+});
+
 register('StatCard', (a) => {
   const value = valText(a[0]);
   const label = valText(a[1]);
@@ -128,3 +183,14 @@ register('StatGrid', (a) => {
   const cards = asArray(a[0]).filter((item) => item?.type === 'StatCard');
   return `<div class="ui-stat-grid">${renderChildren(cards)}</div>`;
 });
+
+function normalizeTaskURL(value) {
+  const raw = valText(value).trim();
+  if (!/^https?:\/\//i.test(raw)) return '';
+  try {
+    const url = new URL(raw);
+    return /^https?:$/.test(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}

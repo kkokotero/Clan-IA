@@ -28,7 +28,7 @@ export const TOOLS = [
     marker: 'MOODLE_ASSIGNMENTS',
     nombre: 'Todos los trabajos',
     descripcion:
-      'Consulta todos los trabajos y verifica en Moodle cuáles siguen abiertos y cuáles ya se entregaron o cerraron. Usa pending:true para listar solo pendientes confirmados.',
+      'Consulta trabajos, instrucciones, fechas, modalidad, adjuntos y accesos directos; verifica cuáles siguen abiertos y cuáles ya se entregaron o cerraron. Usa pending:true para listar solo pendientes confirmados.',
     ejemplo: 'MOODLE_ASSIGNMENTS({"pending":true})',
     necesita: 'moodle',
     load: () => import('./moodle-assignments.js'),
@@ -38,7 +38,7 @@ export const TOOLS = [
     marker: 'MOODLE_MEDIA',
     nombre: 'Imágenes y vídeos de Moodle',
     descripcion:
-      'Obtiene la URL directa de una imagen o vídeo de Moodle para compartirlo con Image(...) o Video(...).',
+      'Busca archivos de Moodle ya consultados por URL o nombre de adjunto y devuelve una URL segura para mostrarlos con Image(...) o Video(...).',
     ejemplo: 'MOODLE_MEDIA({"name":"nombre del archivo"})',
     necesita: 'moodle',
     load: () => import('./moodle-media.js'),
@@ -48,7 +48,7 @@ export const TOOLS = [
     marker: 'MOODLE_OPEN',
     nombre: 'Abrir enlaces de Moodle',
     descripcion:
-      'Sigue un enlace real de Moodle por url, nombre o cmid para leer cursos, actividades y archivos.',
+      'Abre enlaces o actividades verificadas de Moodle por url, nombre o cmid; para trabajos incluye instrucciones y recursos del curso.',
     ejemplo: 'MOODLE_OPEN({"url":"https://..."})',
     necesita: 'moodle',
     load: () => import('./moodle-open.js'),

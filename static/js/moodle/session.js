@@ -169,7 +169,7 @@ export function ingestMoodleResult(fn, data) {
       return;
     }
     if (!value || typeof value !== "object") return;
-    const title = value.name || value.title || value.fullname;
+    const title = value.name || value.title || value.fullname || value.filename;
     const url = moodleDirectURL(
       value.fileurl || value.url || value.urlweb || value.viewurl || "",
     );
@@ -182,6 +182,7 @@ export function ingestMoodleResult(fn, data) {
           courseId: Number(value.course || value.courseid) || 0,
           course: moodleCourseName(value.course || value.courseid),
           filename: String(value.filename || ""),
+          mimetype: String(value.mimetype || value.contenttype || ""),
           url,
           detail: moodleCleanText(value.intro || value.description || "", 260),
         });

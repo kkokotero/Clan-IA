@@ -1,12 +1,23 @@
 import { renderChat, renderHistory } from '../chat/flow.js';
 import { activePath, current, nodesOf, save } from '../chat/model.js';
 import { $, app, chat, normalize } from '../core/dom.js';
-import { compactMoodleResult, moodleCleanText } from '../core/helpers.js';
+import { compactMoodleResult, moodleCleanText, moodleTaskSummary, moodleTaskURL } from '../core/helpers.js';
 import { askConfirmation } from '../core/modals.js';
 import { S, busy, conversations, currentId, editingId, getMoodle, memorySettings, moodleAllFunctions, moodleCMIds, moodleContents, moodleContext, moodleCourses, moodleEvents, moodleFunctions, moodleMaterials, moodleMemory, moodlePeople, moodlePeopleIds, moodleProfileContext, moodleSessionPromise, moodleSessionReady, moodleTasks, moodleURLs, moodleUser, moodleUserId } from '../core/state.js';
 import { collectMoodleCMIds, collectMoodleURLs, moodleAllModules, moodleAllowedCourseIds, moodleCourseName, moodleDirectURL, moodleEventSummary, moodleFindModule, moodleId, moodleModuleLink, moodleRequest, moodleScalar, rememberMoodleURL } from './client.js';
 import { ingestMoodleResult } from './session.js';
 import { updateHistoryStats } from '../settings/settings.js';
+const findAssignmentTask = (key) => {
+  if (key == null || key === '') return null;
+  const query = normalize(String(key)).trim();
+  const numeric = Number(key);
+  return S.moodleTasks.find((task) =>
+    (Number.isFinite(numeric) && numeric > 0 &&
+      (Number(task.id) === numeric || Number(task.cmid) === numeric)) ||
+    (query && normalize(task.name || '').includes(query)),
+  ) || null;
+};
+
 export function moodleVerifyIndex() {
   const items = [];
   const push = (type, name, alt, url) => {
@@ -268,11 +279,37 @@ export async function moodleOpenURL(raw) {
       }
     } else if (/\/mod\/[a-z]+\/view\.php/i.test(u.pathname) && ids.id) {
       const mod = moodleAllModules().find((m) => Number(m.id) === Number(ids.id));
-      detail = mod
-        ? `Actividad "${moodleCleanText(mod.name, 120)}" (${mod.modname || "material"}) en ${moodleCourseName(mod.courseid)}`
-        : "No hay una actividad con ese id entre los materiales descubiertos.";
-      const link = moodleModuleLink(mod);
-      if (link) detail += `\nEnlace directo: ${link}`;
+      const task = /\/mod\/assign\//i.test(u.pathname)
+        ? findAssignmentTask(ids.id)
+        : null;
+      if (task) {
+        detail = `Detalle del trabajo:\n${moodleTaskSummary({ ...task, url: moodleTaskURL(task) })}`;
+        if (task.courseid) {
+          try {
+            const contents = await moodleRequest('core_course_get_contents', {
+              courseid: task.courseid,
+            });
+            S.moodleContents[task.courseid] = contents;
+            collectMoodleCMIds(contents);
+            collectMoodleURLs(contents);
+            ingestMoodleResult('core_course_get_contents', contents);
+            const module = moodleAllModules().find(
+              (item) => Number(item.id) === Number(task.cmid),
+            );
+            detail += module
+              ? `\nContenido y recursos asociados:\n${compactMoodleResult(module)}`
+              : '\nMoodle no devolvió una sección con recursos para esta actividad.';
+          } catch (error) {
+            detail += `\nNo se pudieron cargar recursos adicionales del curso: ${error.message || error}`;
+          }
+        }
+      } else {
+        detail = mod
+          ? `Actividad "${moodleCleanText(mod.name, 120)}" (${mod.modname || "material"}) en ${moodleCourseName(mod.courseid)}`
+          : "No hay una actividad con ese id entre los materiales descubiertos.";
+        const link = moodleModuleLink(mod);
+        if (link) detail += `\nEnlace directo: ${link}`;
+      }
     } else if (/\/pluginfile\.php/i.test(u.pathname)) {
       detail = `Archivo: ${moodleDirectURL(safe)}`;
     } else if (/\/calendar\//i.test(u.pathname)) {
@@ -307,7 +344,12 @@ export async function applyMoodleOpen(order) {
   if (!raw) {
     const key = order.cmid ?? order.id ?? order.name ?? order.query ?? order.activity;
     const mod = moodleFindModule(key);
-    raw = mod ? moodleModuleLink(mod) || mod.url : null;
+    const task = findAssignmentTask(key);
+    raw = mod
+      ? moodleModuleLink(mod) || mod.url
+      : task
+        ? moodleTaskURL(task)
+        : null;
     if (!raw) return "No encontré esa actividad ni ese enlace entre tus materiales de Moodle.";
   }
   return moodleOpenURL(raw);
