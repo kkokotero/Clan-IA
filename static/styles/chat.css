@@ -199,6 +199,34 @@
   color: var(--on-surface-variant);
   transition: color 0.18s;
 }
+/* Perfil y cambio de tema: fila con enlace flexible e icono fijo a su lado */
+.profile-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.profile-row .profile {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.theme-toggle-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--shape-xs);
+  color: var(--on-surface-variant);
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.theme-toggle-icon:hover {
+  background: var(--surface-variant);
+  color: var(--primary);
+}
 .avatar-user {
   width: 40px;
   height: 40px;
@@ -2010,6 +2038,14 @@ a.ui-btn {
   width: 52px;
   padding: 8px 0 0;
   justify-content: center;
+}
+.app[data-menu="closed"] .profile-row {
+  flex-direction: column;
+  align-items: center;
+}
+.app[data-menu="closed"] .theme-toggle-icon {
+  width: 52px;
+  height: 44px;
 }
 }
 

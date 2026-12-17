@@ -2,11 +2,11 @@ const THEME_KEY = 'clan-ia-theme';
 const themeIcon = (theme) => (theme === 'dark' ? 'light_mode' : 'dark_mode');
 const themeLabel = (theme) => (theme === 'dark' ? 'Tema claro' : 'Tema oscuro');
 
+/* Solo icono: el texto del destino queda en aria-label y en el tooltip. */
 function updateThemeButton(button, theme) {
-  const label = themeLabel(theme);
-  button.setAttribute('aria-label', `Cambiar a ${label.toLowerCase()}`);
-  button.dataset.tip = label;
-  button.innerHTML = `<span class="ic">${themeIcon(theme)}</span><span class="label">${label}</span>`;
+  button.setAttribute('aria-label', `Cambiar a ${themeLabel(theme).toLowerCase()}`);
+  button.dataset.tip = themeLabel(theme);
+  button.innerHTML = `<span class="ic">${themeIcon(theme)}</span>`;
 }
 
 function applyTheme(theme, persist = false) {
@@ -26,13 +26,17 @@ function applyTheme(theme, persist = false) {
 
 function createThemeButton() {
   const sidebarFooter = document.querySelector('.sidebar-footer');
-  const profileLink = document.querySelector('#profileBtn');
+  const profileRow = document.querySelector('.profile-row');
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = sidebarFooter ? 'nav-item theme-toggle' : 'btn theme-toggle theme-toggle-floating';
 
-  if (sidebarFooter) sidebarFooter.insertBefore(button, profileLink || null);
-  else {
+  if (sidebarFooter) {
+    /* Junto al perfil, no como un elemento más del menú. */
+    button.className = 'theme-toggle theme-toggle-icon tip-r';
+    if (profileRow) profileRow.append(button);
+    else sidebarFooter.append(button);
+  } else {
+    button.className = 'btn theme-toggle theme-toggle-floating';
     const landing = document.querySelector('.landing-inner');
     if (!landing) return null;
     landing.append(button);

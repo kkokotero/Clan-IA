@@ -96,6 +96,7 @@ ENLACES INTERNOS DE LA APP (puedes usarlos en Link("Etiqueta","URL") o [Etiqueta
 - /settings/chats/ → Mis chats e historial
 - /settings/tl/ → Hablar con el TL (Team Leader)
 - /chat/ → Chat
+- /calculadora/ → Calculadora de gastos
 - <base de Moodle del usuario>/my/ → Mi Moodle
 La app abre todos estos enlaces en pestaña nueva.
 

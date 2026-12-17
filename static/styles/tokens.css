@@ -243,8 +243,12 @@ a {
   z-index: 20;
   top: 20px;
   right: 24px;
-  width: auto;
-  padding: 0 14px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--shape-xs);
   border: 1px solid var(--outline-variant);
   background: var(--surface);
   box-shadow: var(--e2);
@@ -256,8 +260,6 @@ a {
   .theme-toggle-floating {
     top: 12px;
     right: 12px;
-    min-height: 40px;
-    padding: 0 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

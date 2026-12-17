@@ -249,6 +249,7 @@ caben todas en la pantalla.
 
 - `index.html`: registro/ingreso a Moodle (redirige a `/chat/` con sesión activa).
 - `chat/index.html`: chat, barra lateral, historial, composer y modal de confirmación.
+- `calculadora/index.html`: calculadora independiente de gastos para Google Gemini y OpenRouter (tarifas de referencia verificadas el 17 de diciembre de 2026, con capa gratuita a USD 0 y tarifas de pago editables), accesible desde «Calculadora» en el menú lateral; el cambio de tema es solo el icono junto al perfil.
 - `settings/index.html`: redirige a `/settings/ai/`. Cada opción tiene su propia página:
   `settings/profile/`, `settings/ai/`, `settings/chats/`, `settings/help/` y `settings/tl/`.
   En **Perfil** se editan los datos reales de Moodle (nombre, apellido, nombre alternativo, identificación, correo, ciudad, país, zona horaria, institución, departamento, teléfonos, sitio web y descripción)
